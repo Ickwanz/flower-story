@@ -3,124 +3,116 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ASCII Flower Bouquet — Interactive 3D</title>
-  <meta name="description" content="Buket bunga Stargazer Lily & Mawar 3D interaktif bergaya ASCII Shader lengkap dengan kupu-kupu Blue Morpho, efek mekar, dan kartu ucapan personal." />
+  <title>Merry Christmas, I Miss You — Interactive 3D ASCII Flower Bouquet</title>
+  <meta name="description" content="Buket bunga 3D ASCII interaktif dengan lagu romantis Merry Christmas, I Miss You, lirik kata demi kata, efek salju & kupu-kupu Blue Morpho." />
   <meta name="theme-color" content="#000000" />
-  <meta property="og:title" content="ASCII Flower Bouquet — Interactive 3D" />
-  <meta property="og:description" content="Putar, zoom, dan sentuh buket bunga 3D ASCII interaktif dengan kupu-kupu Blue Morpho." />
+  <meta property="og:title" content="Merry Christmas, I Miss You — 3D Flower Bouquet" />
+  <meta property="og:description" content="Putar, zoom, dan sentuh buket bunga 3D interaktif yang mekar perlahan diiringi lagu Merry Christmas, I Miss You." />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
   <!-- Fullscreen Interactive WebGL ASCII Canvas -->
   <canvas id="stage" aria-label="Interactive 3D ASCII Flower Bouquet"></canvas>
 
-  <!-- Top HUD -->
+  <!-- Minimal Top Corner HUD -->
   <header class="hud-top">
-    <div class="brand-card">
-      <div class="brand-row">
-        <span class="status-dot"></span>
-        <span id="brandTitle">flower.ascii // 3D</span>
-      </div>
-      <div class="dedication-preview" id="dedicationDisplay">
-        Drag untuk putar • Scroll untuk zoom • Klik bunga untuk mekar
-      </div>
-    </div>
+    <button class="music-pill" id="btnAudio" title="Putar / Jeda Lagu Merry Christmas, I Miss You (M)">
+      <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="audioLabel">♪ Merry Christmas, I Miss You</span>
+      <span class="track-sub" id="audioStatus">• Tap to play</span>
+    </button>
 
     <div class="top-actions">
-      <button class="icon-btn" id="btnGift" title="Buat Kartu Ucapan & Share Link">
+      <button class="icon-btn" id="btnGift" title="Kartu Ucapan & Share Link">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-        <span>Gift Note</span>
+        <span>Gift</span>
       </button>
 
-      <button class="icon-btn" id="btnAudio" title="Suara & Musik Chime (M)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        <span id="audioLabel">Sound</span>
-      </button>
-
-      <button class="icon-btn active" id="btnCodeToggle" title="Tampilkan / Sembunyikan Live Code (C)">
+      <button class="icon-btn" id="btnCodeToggle" title="Live Code Terminal (C)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        <span>Code</span>
       </button>
 
-      <button class="icon-btn" id="btnSnapshot" title="Simpan Gambar PNG">
+      <button class="icon-btn" id="btnSnapshot" title="Simpan PNG">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span>Save</span>
       </button>
 
       <button class="icon-btn" id="btnCinema" title="Mode Bersih / Cinema (H)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-        <span>Hide UI</span>
       </button>
     </div>
   </header>
 
   <!-- Restore button when Cinema Mode is active -->
-  <button class="icon-btn cinema-restore" id="btnRestoreUI" title="Tampilkan UI (H)">
+  <button class="icon-btn cinema-restore" id="btnRestoreUI" title="Tampilkan Kontrol (H)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-    <span>Show UI</span>
+    <span>UI</span>
   </button>
 
-  <!-- Floating Quick Hint -->
-  <div class="hint-pill" id="hintPill">
-    ✨ Klik bunganya untuk bloom ripple • Geser 360° • Scroll untuk macro zoom
-  </div>
-
-  <!-- Bottom Interactive Controls & Live Code Stream -->
-  <section class="bottom-stack">
-    <div class="control-dock" role="toolbar" aria-label="Kontrol Buket Bunga">
-      <!-- Theme Swatches -->
-      <div class="dock-group theme-swatches" id="themeSwatches" aria-label="Tema Warna"></div>
-
-      <div class="dock-sep"></div>
-
-      <!-- Core Interactive Actions -->
-      <div class="dock-group">
-        <button class="dock-btn" id="btnReplay" title="Ulang Animasi Perakitan Partikel (R)">✨ Replay</button>
-        <button class="dock-btn" id="btnDisperse" title="Hamburkan / Rakit Kembali (Space)">💫 Disperse</button>
-        <button class="dock-btn" id="btnButterfly" title="Tambah Kupu-Kupu (B)">🦋 +Butterfly (<span id="bfCount">2</span>)</button>
-        <button class="dock-btn active" id="btnOrbit" title="Putar Otomatis Sinematik">⟳ Orbit</button>
-      </div>
-
-      <div class="dock-sep"></div>
-
-      <!-- Bloom Slider -->
-      <div class="dock-group">
-        <label class="slider-wrap" title="Atur Kelopak Mekar">
-          <span>Bloom</span>
-          <input type="range" id="bloomSlider" min="-0.35" max="1.10" step="0.02" value="0.16" />
-        </label>
-      </div>
-
-      <div class="dock-sep"></div>
-
-      <!-- ASCII Style & Resolution -->
-      <div class="dock-group">
-        <select class="select-pill" id="charsetSelect" aria-label="Gaya ASCII" title="Gaya Karakter ASCII">
-          <option value="classic">ASCII Classic</option>
-          <option value="dense">Dense Code</option>
-          <option value="minimal">Clean Pixel</option>
-          <option value="floral">Starlight</option>
-        </select>
-
-        <select class="select-pill" id="resSelect" aria-label="Resolusi Grid" title="Kepadatan Karakter">
-          <option value="fine" selected>Ultra Fine</option>
-          <option value="medium">Balanced</option>
-          <option value="retro">Retro Chunky</option>
-        </select>
-      </div>
+  <!-- LEFT-SIDE ROMANTIC WORD-BY-WORD LYRICS STAGE -->
+  <aside class="lyrics-stage" aria-live="polite">
+    <div class="lyrics-tag">Merry Christmas, I Miss You</div>
+    <div class="lyrics-to" id="dedicationTo"></div>
+    <div class="lyrics-prev" id="lyricsPrev"></div>
+    <div class="lyrics-active" id="lyricsActive"></div>
+    <div class="lyrics-progress">
+      <div class="lyrics-progress-fill" id="lyricsProgress"></div>
     </div>
+    <div class="lyrics-hint" id="hintPill">
+      Klik bunga untuk mekar • Geser 360° • Scroll zoom
+    </div>
+  </aside>
 
-    <!-- Iconic Video-Style Live Typing Code Stream -->
-    <div class="code-terminal" id="codeTerminal">
+  <!-- ULTRA-SLIM BOTTOM EDGE CONTROLS (Bouquet 100% Unobstructed!) -->
+  <section class="bottom-edge">
+    <!-- Optional Collapsible Code Stream (Closed by default) -->
+    <div class="code-terminal collapsed" id="codeTerminal">
       <div class="code-header">
         <span class="sig" id="codeSignature">flower.ascii — parametric_bouquet.py</span>
-        <span id="pointStats">~115k pts • 60 FPS</span>
+        <span id="pointStats">~103k pts • 60 FPS</span>
       </div>
       <div class="code-body" id="codeBody"></div>
+    </div>
+
+    <!-- Collapsible Customize Popover (Closed by default) -->
+    <div class="drawer-panel" id="drawerPanel">
+      <button class="dock-btn" id="btnDisperse" title="Hamburkan / Rakit (Space)">💫 Disperse</button>
+      <button class="dock-btn active" id="btnOrbit" title="Putar Otomatis">⟳ Orbit</button>
+
+      <label class="slider-wrap" title="Atur Kelopak Mekar">
+        <span>Bloom</span>
+        <input type="range" id="bloomSlider" min="-0.35" max="1.10" step="0.02" value="0.16" />
+      </label>
+
+      <select class="select-pill" id="charsetSelect" aria-label="Gaya ASCII">
+        <option value="classic">ASCII Classic</option>
+        <option value="dense">Dense Code</option>
+        <option value="minimal">Clean Pixel</option>
+        <option value="floral">Starlight</option>
+      </select>
+
+      <select class="select-pill" id="resSelect" aria-label="Resolusi">
+        <option value="fine" selected>Ultra Fine</option>
+        <option value="medium">Balanced</option>
+        <option value="retro">Retro</option>
+      </select>
+
+      <label class="dock-btn" title="Muat file MP3 sendiri (mis. Merry Christmas, I Miss You.mp3)">
+        🎵 MP3
+        <input type="file" id="mp3Input" accept="audio/*" hidden />
+      </label>
+    </div>
+
+    <!-- Single Ultra-Slim Floating Bottom Pill -->
+    <div class="mini-pill" role="toolbar" aria-label="Kontrol Cepat Buket">
+      <div class="theme-swatches" id="themeSwatches" aria-label="Tema Warna"></div>
+      <div class="pill-sep"></div>
+      <button class="dock-btn" id="btnReplay" title="Ulang Animasi Intro Romantis (R)">✨ Replay</button>
+      <button class="dock-btn" id="btnButterfly" title="Tambah Kupu-Kupu (B)">🦋 <span id="bfCount">2</span></button>
+      <button class="dock-btn" id="btnDrawer" title="Pengaturan Lengkap">⚙️ Menu</button>
     </div>
   </section>
 
@@ -128,16 +120,19 @@
   <div class="modal-backdrop" id="giftModal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-title">
-        <span>💐 Kirim Buket & Kartu Ucapan</span>
+        <span>🎄 Kartu Ucapan & Pesan Romantis</span>
         <button class="dock-btn" id="btnCloseModal">✕</button>
       </div>
       <div class="field">
-        <label for="inputTo">Untuk Siapa (opsional)</label>
-        <input id="inputTo" type="text" maxlength="48" placeholder="Misal: Untuk Kamu, Seseorang Spesial..." />
+        <label for="inputTo">Untuk Siapa (muncul di kiri)</label>
+        <input id="inputTo" type="text" maxlength="48" placeholder="Misal: Untuk Kamu..." />
       </div>
       <div class="field">
-        <label for="inputMsg">Pesan Singkat</label>
-        <textarea id="inputMsg" maxlength="160" placeholder="Misal: I will always love you — sentuh bunganya biar mekar ✨"></textarea>
+        <label for="inputMsg">Pesan Spesial (ikut muncul kata demi kata di kiri!)</label>
+        <textarea id="inputMsg" maxlength="160" placeholder="Misal: Merry Christmas, aku kangen banget sama kamu..."></textarea>
+      </div>
+      <div class="modal-note">
+        Tips lagu MP3 asli: letakkan file <code>audio/merry-christmas-i-miss-you.mp3</code> di folder project ini sebelum push ke GitHub/Vercel, atau pilih via tombol <b>⚙️ Menu → 🎵 MP3</b>.
       </div>
       <div class="modal-actions">
         <button class="dock-btn" id="btnCopyShare">🔗 Copy Share Link</button>

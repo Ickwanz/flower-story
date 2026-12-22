@@ -1,7 +1,9 @@
 /**
  * Main Application Controller
- * Handles 3D orbit/zoom/touch controls, interactive petal ripple & bloom burst,
- * themes, ASCII modes, URL gift note sharing, live code stream, and Web Audio chimes.
+ * - Slow, cool, romantic 8.5s cinematic particle intro + gentle camera reveal
+ * - Left-side word-by-word romantic lyrics ("Merry Christmas, I Miss You")
+ * - Full unobstructed 3D ASCII bouquet framing on desktop & mobile
+ * - Built-in D-Major romantic felt-piano & winter strings + optional custom MP3
  */
 
 import { THEMES, CHARSETS, RESOLUTIONS } from './themes.js';
@@ -9,11 +11,17 @@ import { generateBouquetData } from './bouquet.js';
 import { AsciiBouquetRenderer } from './renderer.js';
 import { FloralAudio } from './audio.js';
 import { CodeStream } from './codeStream.js';
+import { RomanticLyrics } from './lyrics.js';
 
 const canvas = document.getElementById('stage');
 const renderer = new AsciiBouquetRenderer(canvas);
 const audio = new FloralAudio();
 const codeStream = new CodeStream(document.getElementById('codeBody'));
+const lyrics = new RomanticLyrics(
+  document.getElementById('lyricsPrev'),
+  document.getElementById('lyricsActive'),
+  document.getElementById('lyricsProgress')
+);
 
 // Read optional URL gift parameters (?to=...&msg=...&theme=...)
 const params = new URLSearchParams(window.location.search);
@@ -25,29 +33,32 @@ let currentRes = RESOLUTIONS.fine;
 // Interactive Scene State
 const state = {
   time: 0,
-  assembly: 0.0, // Starts at 0 for cinematic swirling intro just like the video!
-  assemblySpeed: 0.27, // ~3.7 seconds full lush assembly
+  // Slow, dreamy, cool romantic assembly (~8.5 seconds!)
+  assembly: 0.0,
+  assemblySpeed: 0.118,
+  introActive: true,
   disperse: 0.0,
   disperseTarget: 0.0,
-  bloom: 0.16,
+  bloom: -0.22, // Starts gently budded, unfurls smoothly during the slow intro!
   bloomTarget: 0.16,
   wind: 1.0,
   autoOrbit: true,
 
-  // Camera spherical orbit (frames entire bouquet + satin bow + bottom skirt cleanly!)
-  camYaw: -0.10,
-  camYawTarget: -0.10,
-  camPitch: 0.20,
+  // Camera spherical orbit (starts wider & angled for cool cinematic entrance!)
+  camYaw: -0.78,
+  camYawTarget: -0.08,
+  camPitch: 0.06,
   camPitchTarget: 0.20,
-  camDist: 12.0,
-  camDistTarget: 12.0,
-  camTargetX: 0.0,
-  camTargetY: -1.10,
-  camTargetYDesired: -1.10,
+  camDist: 14.8,
+  camDistTarget: 11.4,
+  camTargetX: -0.95,
+  camTargetXDesired: -0.95,
+  camTargetY: -0.28,
+  camTargetYDesired: -0.28,
 
   // Butterflies
   butterflyCount: 2,
-  butterflyTarget: [0.0, 1.4, 1.5],
+  butterflyTarget: [0.0, 1.8, 1.6],
   butterflyAttract: 0.0,
 
   // Pointer & Click Bloom Wave
@@ -56,13 +67,56 @@ const state = {
   pulseNDC: [0, 0],
   pulseAge: 99.0,
 
-  // Colors synced from theme
+  // Theme colors
   sparkleColor: currentTheme.sparkleA,
   bgGlowColor: currentTheme.paperLight,
-
-  // Stats
   pointCount: 0,
 };
+
+// ============================================================================
+// AUDIO UI SYNC & AUTO-UNLOCK ON FIRST INTERACTION
+// ============================================================================
+const btnAudio = document.getElementById('btnAudio');
+const audioStatus = document.getElementById('audioStatus');
+let audioUnlockedOnce = false;
+
+function syncAudioUI(playing) {
+  btnAudio.classList.toggle('playing', playing);
+  if (audioStatus) {
+    audioStatus.textContent = playing
+      ? audio.usingCustomMp3
+        ? '• Playing MP3'
+        : '• Playing'
+      : '• Tap to play';
+  }
+}
+
+async function ensureMusicStartsOnGesture() {
+  if (audioUnlockedOnce) return;
+  audioUnlockedOnce = true;
+  if (!audio.enabled) {
+    const ok = await audio.start();
+    syncAudioUI(ok);
+  }
+}
+
+btnAudio.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  audioUnlockedOnce = true;
+  const on = await audio.toggle();
+  syncAudioUI(on);
+  showToast(on ? '🎵 Merry Christmas, I Miss You' : '🔇 Musik dijeda');
+});
+
+// Upload user's own MP3 file directly
+document.getElementById('mp3Input').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  audioUnlockedOnce = true;
+  audio.loadUserMp3File(file);
+  syncAudioUI(true);
+  showToast(`🎵 Memutar: ${file.name}`);
+});
 
 // ============================================================================
 // THEME & BOUQUET LOADING
@@ -99,6 +153,7 @@ function buildThemeSwatches() {
     btn.style.background = t.dot;
     btn.style.setProperty('--swatch-color', t.dot);
     btn.addEventListener('click', () => {
+      ensureMusicStartsOnGesture();
       applyTheme(t.id);
       audio.playBloomChime(0.6);
     });
@@ -113,20 +168,16 @@ let giftTo = params.get('to') || '';
 let giftMsg = params.get('msg') || '';
 
 function renderDedication() {
-  const el = document.getElementById('dedicationDisplay');
+  const toEl = document.getElementById('dedicationTo');
   const sig = document.getElementById('codeSignature');
-  if (giftTo || giftMsg) {
-    const who = giftTo ? `<strong>To: ${escapeText(giftTo)}</strong>` : '';
-    const sep = giftTo && giftMsg ? ' — ' : '';
-    const msg = giftMsg ? escapeText(giftMsg) : '';
-    el.innerHTML = `${who}${sep}${msg}`;
-    sig.textContent = giftTo
-      ? `for ${giftTo.toLowerCase()} // parametric_bouquet.py`
-      : 'flower.ascii — parametric_bouquet.py';
+  if (giftTo) {
+    toEl.innerHTML = `For <strong>${escapeText(giftTo)}</strong>`;
+    sig.textContent = `for ${giftTo.toLowerCase()} // merry_christmas.py`;
   } else {
-    el.textContent = 'Drag putar 360° • Scroll zoom makro • Klik bunga untuk mekar';
+    toEl.innerHTML = '';
     sig.textContent = 'flower.ascii — parametric_bouquet.py';
   }
+  lyrics.setCustomMessage(giftMsg);
 }
 
 function escapeText(str) {
@@ -146,10 +197,45 @@ function showToast(text) {
 }
 
 // ============================================================================
+// UNOBSTRUCTED FULL-BOUQUET RESPONSIVE FRAMING
+// ============================================================================
+function getBaseCameraDist() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const aspect = w / Math.max(1, h);
+  if (w >= 960) return 11.4;
+  if (aspect < 0.85) return 14.2; // Tall portrait mobile
+  return 12.6; // Square / medium window
+}
+
+function syncLayoutCameraOffset(resetDist = false) {
+  const w = window.innerWidth;
+  const codeOpen = !document.getElementById('codeTerminal').classList.contains('collapsed');
+  const drawerOpen = document.getElementById('drawerPanel').classList.contains('open');
+
+  if (resetDist) {
+    state.camDistTarget = getBaseCameraDist();
+  }
+
+  const macroT = Math.max(0, Math.min(1, (8.6 - state.camDistTarget) / 5.0));
+
+  // On desktop (>= 820px): place bouquet cleanly in right-center so left romantic lyrics NEVER overlap the flowers!
+  // On narrower screens: keep bouquet cleanly lower-right/centered below the compact top-left lyrics!
+  let baseX = w >= 860 ? -1.05 : -0.35;
+  let baseY = w >= 860 ? -0.34 : -0.22;
+
+  if (codeOpen) baseY -= 0.72;
+  else if (drawerOpen) baseY -= 0.32;
+
+  // When zooming macro into the lilies & roses, smoothly center onto the flower crown!
+  state.camTargetXDesired = baseX * (1.0 - macroT);
+  state.camTargetYDesired = baseY + macroT * (1.52 - baseY);
+}
+
+// ============================================================================
 // POINTER / TOUCH ORBIT, ZOOM, HOVER & CLICK-TO-BLOOM
 // ============================================================================
 let isDragging = false;
-let pointerDownPos = { x: 0, y: 0 };
 let lastPointerPos = { x: 0, y: 0 };
 let dragDistance = 0;
 let activeTouches = new Map();
@@ -171,29 +257,27 @@ function clientToNDC(clientX, clientY) {
 }
 
 function triggerFlowerTap(clientX, clientY) {
+  ensureMusicStartsOnGesture();
   const [nx, ny] = clientToNDC(clientX, clientY);
   state.pulseNDC = [nx, ny];
   state.pulseAge = 0.0;
 
-  // Gently beckon butterfly #0 toward tapped flower region
-  state.butterflyTarget = [nx * 2.2, ny * 2.0 + 0.6, 1.75];
+  state.butterflyTarget = [nx * 2.2 - state.camTargetX, ny * 2.0 + 0.8, 1.85];
   state.butterflyAttract = 1.0;
 
-  // Subtle momentary bloom breathing impulse
-  const boosted = Math.min(1.1, state.bloomTarget + 0.14);
-  state.bloom = boosted;
-
+  state.bloom = Math.min(1.1, state.bloomTarget + 0.16);
   audio.playBloomChime((nx + 1) * 0.5);
   dismissHint();
 }
 
 canvas.addEventListener('pointerdown', (e) => {
+  ensureMusicStartsOnGesture();
+  state.introActive = false;
   canvas.setPointerCapture(e.pointerId);
   activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
   if (activeTouches.size === 1) {
     isDragging = true;
-    pointerDownPos = { x: e.clientX, y: e.clientY };
     lastPointerPos = { x: e.clientX, y: e.clientY };
     dragDistance = 0;
   } else if (activeTouches.size === 2) {
@@ -217,7 +301,8 @@ canvas.addEventListener('pointermove', (e) => {
     const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     if (lastPinchDist > 0) {
       const delta = (lastPinchDist - dist) * 0.022;
-      state.camDistTarget = Math.max(2.9, Math.min(14.0, state.camDistTarget + delta));
+      state.camDistTarget = Math.max(2.9, Math.min(16.0, state.camDistTarget + delta));
+      syncLayoutCameraOffset(false);
     }
     lastPinchDist = dist;
     dismissHint();
@@ -258,20 +343,19 @@ canvas.addEventListener('pointerleave', () => {
   state.pointerActive = false;
 });
 
-// Mouse wheel smooth macro zoom
 canvas.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
+    state.introActive = false;
     const factor = e.deltaY * 0.0048;
-    state.camDistTarget = Math.max(2.9, Math.min(15.0, state.camDistTarget + factor));
-    syncLayoutCameraOffset();
+    state.camDistTarget = Math.max(2.9, Math.min(16.0, state.camDistTarget + factor));
+    syncLayoutCameraOffset(false);
     dismissHint();
   },
   { passive: false }
 );
 
-// Double-click summons a butterfly or resets view
 canvas.addEventListener('dblclick', () => {
   summonButterfly();
 });
@@ -280,15 +364,29 @@ canvas.addEventListener('dblclick', () => {
 // UI CONTROLS WIRING
 // ============================================================================
 function replayAssembly() {
+  ensureMusicStartsOnGesture();
   state.assembly = 0.0;
+  state.introActive = true;
   state.disperseTarget = 0.0;
+  state.bloom = -0.24;
+  state.camYaw = -0.78;
+  state.camYawTarget = -0.08;
+  state.camPitch = 0.06;
+  state.camPitchTarget = 0.20;
+  state.camDist = getBaseCameraDist() + 3.4;
+  state.camDistTarget = getBaseCameraDist();
+  syncLayoutCameraOffset(false);
+
   document.getElementById('btnDisperse').classList.remove('active');
   codeStream.reset();
+  lyrics.reset();
+  audio.resetSong();
   audio.playDisperse(false);
-  showToast('Merakit ulang buket dari partikel ASCII ✨');
+  showToast('✨ Memutar ulang intro romantis...');
 }
 
 function toggleDisperse() {
+  ensureMusicStartsOnGesture();
   state.disperseTarget = state.disperseTarget > 0.5 ? 0.0 : 1.0;
   const active = state.disperseTarget > 0.5;
   document.getElementById('btnDisperse').classList.toggle('active', active);
@@ -297,24 +395,23 @@ function toggleDisperse() {
 }
 
 function summonButterfly() {
+  ensureMusicStartsOnGesture();
   state.butterflyCount = state.butterflyCount >= 5 ? 1 : state.butterflyCount + 1;
   document.getElementById('bfCount').textContent = String(state.butterflyCount);
   audio.playButterflyFlutter();
-  showToast(`🦋 ${state.butterflyCount} Kupu-kupu aktif`);
-}
-
-function syncLayoutCameraOffset() {
-  const codeHidden = document.getElementById('codeTerminal').classList.contains('collapsed');
-  const macroT = Math.max(0, Math.min(1, (9.5 - state.camDistTarget) / 5.4));
-  // Keep entire bouquet (lilies to satin bow & flared skirt) cleanly visible above bottom panel;
-  // when zooming macro, dive straight into the Stargazer Lilies & Spiral Roses!
-  const baseOffset = codeHidden ? -0.35 : -1.15;
-  state.camTargetYDesired = baseOffset + macroT * (1.58 - baseOffset);
+  showToast(`🦋 ${state.butterflyCount} Kupu-kupu terbang`);
 }
 
 document.getElementById('btnReplay').addEventListener('click', replayAssembly);
 document.getElementById('btnDisperse').addEventListener('click', toggleDisperse);
 document.getElementById('btnButterfly').addEventListener('click', summonButterfly);
+
+document.getElementById('btnDrawer').addEventListener('click', (e) => {
+  const drawer = document.getElementById('drawerPanel');
+  const open = drawer.classList.toggle('open');
+  e.currentTarget.classList.toggle('active', open);
+  syncLayoutCameraOffset(false);
+});
 
 document.getElementById('btnOrbit').addEventListener('click', (e) => {
   state.autoOrbit = !state.autoOrbit;
@@ -352,21 +449,14 @@ document.getElementById('btnCodeToggle').addEventListener('click', (e) => {
   const term = document.getElementById('codeTerminal');
   const collapsed = term.classList.toggle('collapsed');
   e.currentTarget.classList.toggle('active', !collapsed);
-  syncLayoutCameraOffset();
-});
-
-document.getElementById('btnAudio').addEventListener('click', (e) => {
-  const on = audio.toggle();
-  e.currentTarget.classList.toggle('active', on);
-  document.getElementById('audioLabel').textContent = on ? 'Sound On' : 'Sound';
-  showToast(on ? '🎵 Musik ambient & chime aktif' : '🔇 Suara dimatikan');
+  syncLayoutCameraOffset(false);
 });
 
 document.getElementById('btnSnapshot').addEventListener('click', () => {
   const url = renderer.captureDataURL();
   const a = document.createElement('a');
   a.href = url;
-  a.download = `ascii-bouquet-${currentTheme.id}.png`;
+  a.download = `merry-christmas-bouquet-${currentTheme.id}.png`;
   a.click();
   showToast('📸 Gambar PNG tersimpan!');
 });
@@ -415,10 +505,9 @@ document.getElementById('btnApplyGift').addEventListener('click', () => {
   giftTo = inputTo.value.trim();
   giftMsg = inputMsg.value.trim();
   renderDedication();
-  const shareUrl = buildShareURL();
-  window.history.replaceState({}, '', shareUrl);
+  window.history.replaceState({}, '', buildShareURL());
   closeGiftModal();
-  showToast('💐 Kartu ucapan dipasang!');
+  showToast('💐 Ucapan romantis dipasang!');
 });
 
 document.getElementById('btnCopyShare').addEventListener('click', async () => {
@@ -449,27 +538,30 @@ window.addEventListener('keydown', (e) => {
     toggleDisperse();
   } else if (k === 'b') summonButterfly();
   else if (k === 'c') document.getElementById('btnCodeToggle').click();
-  else if (k === 'm') document.getElementById('btnAudio').click();
+  else if (k === 'm') btnAudio.click();
 });
 
 // Resize Listener
 function handleResize() {
   renderer.resize(window.innerWidth, window.innerHeight);
-  // Adjust default zoom distance slightly for narrow/square/portrait viewports so full bouquet + bow fit with breathing room
-  if (window.innerWidth < 800 && state.time < 0.2) {
-    state.camDistTarget = 13.4;
-    state.camDist = 13.4;
-  }
+  syncLayoutCameraOffset(state.time < 0.2);
 }
 window.addEventListener('resize', handleResize);
 
 // ============================================================================
-// INITIALIZE & START 60FPS RENDER LOOP
+// INITIALIZE & START 60FPS CINEMATIC LOOP
 // ============================================================================
 buildThemeSwatches();
 renderDedication();
 applyTheme(currentTheme.id, true);
-syncLayoutCameraOffset();
+
+// Set smooth heroic entrance camera starting points
+const targetDist = getBaseCameraDist();
+state.camDistTarget = targetDist;
+state.camDist = targetDist + 3.4;
+syncLayoutCameraOffset(false);
+state.camTargetX = state.camTargetXDesired;
+state.camTargetY = state.camTargetYDesired;
 handleResize();
 
 let lastTime = performance.now();
@@ -479,7 +571,7 @@ const statsEl = document.getElementById('pointStats');
 
 setTimeout(() => {
   dismissHint();
-}, 7500);
+}, 9000);
 
 function tick(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -487,45 +579,57 @@ function tick(now) {
 
   state.time += dt;
 
-  // Smooth cinematic particle assembly (0 -> 1)
+  // Slow, smooth, romantic particle assembly (0 -> 1 over ~8.5 seconds)
   if (state.assembly < 1.0) {
     state.assembly = Math.min(1.0, state.assembly + dt * state.assemblySpeed);
+    if (state.assembly >= 1.0) {
+      state.introActive = false;
+    }
   }
 
-  // Smooth parameter interpolation
-  state.disperse += (state.disperseTarget - state.disperse) * Math.min(1, dt * 4.5);
-  state.bloom += (state.bloomTarget - state.bloom) * Math.min(1, dt * 5.0);
-  state.butterflyAttract = Math.max(0, state.butterflyAttract - dt * 0.28);
+  // Smooth parameter interpolation (slower velvety damping during cinematic intro!)
+  const camDamp = state.introActive ? Math.min(1, dt * 1.15) : Math.min(1, dt * 6.8);
+  const bloomDamp = state.introActive ? Math.min(1, dt * 0.55) : Math.min(1, dt * 4.5);
+
+  state.disperse += (state.disperseTarget - state.disperse) * Math.min(1, dt * 3.6);
+  state.bloom += (state.bloomTarget - state.bloom) * bloomDamp;
+  state.butterflyAttract = Math.max(0, state.butterflyAttract - dt * 0.25);
 
   if (state.pulseAge < 3.0) {
     state.pulseAge += dt;
   }
 
-  // Gentle auto-orbit when user isn't dragging
-  if (state.autoOrbit && !isDragging) {
-    state.camYawTarget += dt * 0.22;
+  // Gentle romantic auto-orbit once intro mostly settles
+  if (state.autoOrbit && !isDragging && state.assembly > 0.72) {
+    state.camYawTarget += dt * 0.16;
   }
 
-  // Smoothly dampen camera motion
-  const damp = Math.min(1, dt * 7.5);
-  state.camYaw += (state.camYawTarget - state.camYaw) * damp;
-  state.camPitch += (state.camPitchTarget - state.camPitch) * damp;
-  state.camDist += (state.camDistTarget - state.camDist) * damp;
-  state.camTargetY += (state.camTargetYDesired - state.camTargetY) * damp;
+  state.camYaw += (state.camYawTarget - state.camYaw) * camDamp;
+  state.camPitch += (state.camPitchTarget - state.camPitch) * camDamp;
+  state.camDist += (state.camDistTarget - state.camDist) * camDamp;
+  state.camTargetX += (state.camTargetXDesired - state.camTargetX) * Math.min(1, dt * 5.5);
+  state.camTargetY += (state.camTargetYDesired - state.camTargetY) * Math.min(1, dt * 5.5);
 
   // Render WebGL ASCII scene
   renderer.render(state);
 
-  // Advance live code stream
-  codeStream.update(dt);
+  // Advance romantic word-by-word lyrics on the left
+  lyrics.update(dt);
 
-  // Update FPS & point count badge twice per second
+  // Advance live code stream only when terminal is visible
+  if (!document.getElementById('codeTerminal').classList.contains('collapsed')) {
+    codeStream.update(dt);
+  }
+
+  // Update FPS stats
   fpsFrames++;
   fpsAccum += dt;
   if (fpsAccum >= 0.5) {
     const fps = Math.round(fpsFrames / fpsAccum);
     const ptsK = (state.pointCount / 1000).toFixed(0);
-    statsEl.textContent = `${ptsK}k pts • ${renderer.cols}×${renderer.rows} ASCII • ${fps} FPS`;
+    if (statsEl) {
+      statsEl.textContent = `${ptsK}k pts • ${renderer.cols}×${renderer.rows} ASCII • ${fps} FPS`;
+    }
     fpsFrames = 0;
     fpsAccum = 0;
   }

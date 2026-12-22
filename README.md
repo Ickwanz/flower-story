@@ -3,18 +3,14 @@
 Buket bunga 3D interaktif bergaya **ASCII Shader Art** (Stargazer Lilies, Spiral Roses, kertas buket lipat, pita satin, dedaunan, dan kupu-kupu Blue Morpho yang terbang mengelilingi buket) — dirender real-time 60 FPS menggunakan WebGL tanpa library eksternal.
 
 ## Fitur Utama
-- **3D ASCII Point-Cloud Bouquet**: Stargazer lily berbintik dengan benang sari emas, mawar spiral *golden-angle*, pembungkus kertas berlapis, pita satin, daun, baby's breath, dan kupu-kupu 3D yang mengepakkan sayapnya.
-- **Animasi Perakitan Partikel (Intro)**: Buket terbentuk dari pusaran partikel ASCII bercahaya seperti di video referensi, bisa diputar ulang kapan saja.
-- **Interaksi Penuh**:
-  - **Drag / Geser**: Putar buket 360° di ruang 3D.
-  - **Scroll / Pinch**: Zoom makro sedekat mungkin hingga terlihat karakter ASCII di setiap kelopak dan benang sari.
-  - **Hover / Sentuh Bunga**: Kelopak bunga bereaksi lembut bergoyang mengikuti kursor.
-  - **Klik Bunga**: Memicu efek *Bloom Ripple* + percikan bintang + dentingan musik halus.
-  - **Panggil Kupu-Kupu**: Tambahkan kupu-kupu Morpho yang berterbangan.
-  - **Slider Mekar (Bloom)**, **Disperse (Hamburkan Partikel)**, **5 Tema Warna Buket**, **Gaya Karakter ASCII**, & **Resolusi Grid**.
-- **Terminal Live Code**: Panel kode parametrik yang mengetik otomatis di bagian bawah (bisa ditampilkan atau disembunyikan).
-- **Kartu Ucapan & Share Link**: Tulis nama penerima & pesan pribadi lalu salin tautan `?to=...&msg=...&theme=...` untuk dibagikan setelah hosting di Vercel.
-- **Snapshot PNG**: Simpan tangkapan layar buket ASCII favoritmu.
+- **3D ASCII Point-Cloud Bouquet**: Stargazer lily berbintik dengan benang sari emas, mawar spiral *golden-angle*, pembungkus kertas berlapis, pita satin, daun, baby's breath, salju lembut, dan kupu-kupu Blue Morpho 3D yang mengepakkan sayapnya.
+- **Lagu "Merry Christmas, I Miss You" + Lirik Romantis Kata Demi Kata**:
+  - Aransemen romantis bawaan (Felt Piano, Winter Strings & Celesta di D Major) langsung bisa diputar tanpa file tambahan.
+  - Mendukung file MP3 asli: cukup taruh `audio/merry-christmas-i-miss-you.mp3` di folder project (atau pilih langsung dari menu **⚙️ Menu → 🎵 MP3**).
+  - Teks romantis muncul **kata demi kata** di sisi kiri layar dengan efek blur-to-glow, tanpa menutupi buket bunga.
+- **Animasi Intro Lambat, Sinematik & Romantis (~8.5 detik)**: Partikel bintang menyatu perlahan membentuk buket sembari kelopak mekar lembut.
+- **Tampilan Full Bouquet Tanpa Gangguan Bar**: Kontrol diringkas menjadi 1 pil tipis di bawah agar seluruh buket (dari bunga lily teratas hingga pita satin bawah) terlihat utuh dan lega.
+- **Interaksi Penuh**: Putar 360°, macro zoom, klik bunga untuk *Bloom Ripple*, 5 tema warna, tambah kupu-kupu, kartu ucapan & share link (`?to=...&msg=...&theme=...`), live code terminal opsional, serta simpan PNG.
 
 ## Menjalankan Secara Lokal (XAMPP)
 1. Pastikan folder ini berada di `C:\xampp\htdocs\flower`.

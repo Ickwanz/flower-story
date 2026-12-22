@@ -1020,29 +1020,34 @@ function buildButterflies(builder, theme, rand) {
 // 7. AMBIENT STARDUST & BUTTERFLY TRAIL SPARKLES
 // ============================================================================
 function buildSparkles(builder, theme, rand) {
-  // Clean delicate butterfly comet trail + subtle micro-stardust (no messy screen clutter!)
+  // 1) Delicate butterfly comet trail (280 pts) + 2) Soft falling winter snow (140 pts)
   const count = 420;
   for (let i = 0; i < count; i++) {
-    const isTrail = i < 360;
+    const isTrail = i < 280;
     const angle = rand() * TAU;
-    const r = isTrail ? 0.1 + rand() * 0.9 : 2.1 + rand() * 2.2;
-    const y = (rand() - 0.38) * 5.2;
+    const r = isTrail ? 0.08 + rand() * 0.78 : 1.6 + rand() * 5.2;
+    const y = (rand() - 0.5) * 9.5;
     const px = r * Math.cos(angle);
     const pz = r * Math.sin(angle);
 
-    const mixT = rand();
-    const col = mixRGB(theme.sparkleA, theme.sparkleB, mixT * (isTrail ? 0.25 : 0.85));
-    const c = mixRGB(col, [1, 1, 1], 0.25 * rand());
+    let c;
+    if (isTrail) {
+      const col = mixRGB(theme.sparkleA, theme.sparkleB, rand() * 0.25);
+      c = mixRGB(col, [1, 1, 1], 0.3 * rand());
+    } else {
+      // Soft moonlight-tinted winter snowflakes
+      c = mixRGB([0.82, 0.90, 1.0], [1.0, 0.96, 0.98], rand());
+    }
 
     builder.push(
       px, y, pz,
       0, 1, 0,
       c[0], c[1], c[2],
-      (rand() - 0.5) * 1.4, (rand() - 0.5) * 1.4, (rand() - 0.5) * 1.4,
+      (rand() - 0.5) * 1.2, (rand() - 0.5) * 1.2, (rand() - 0.5) * 1.2,
       rand() * 0.35,
       rand(),
-      20.0, // groupType 20 = floating sparkle / stardust
-      isTrail ? 1.15 : 0.85
+      20.0, // groupType 20 = trail sparkle (extra > 1) or winter snow (extra <= 1)
+      isTrail ? 1.15 : 0.75
     );
   }
 }

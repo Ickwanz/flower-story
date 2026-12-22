@@ -144,7 +144,7 @@ void main() {
     float ca = cos(orbitAng);
     float sa = sin(orbitAng);
 
-    // Subtle butterfly comet trail (delicate cyan dust just like 00:00-00:05 in the video!)
+    // Subtle butterfly comet trail + gentle winter snowfall
     if (extra > 1.05) {
       float lag = seed * 1.65;
       vec3 trailCenter = butterflyOrbit(0.0, max(0.0, uTime - lag));
@@ -152,25 +152,26 @@ void main() {
       pos = trailCenter + spread;
       float fade = pow(1.0 - lag / 1.65, 1.35);
       col *= (0.45 + 0.75 * fade);
-      emissiveBoost = -0.25 + 0.35 * fade; // Keep trail as delicate . : + * glyphs!
+      emissiveBoost = -0.22 + 0.35 * fade;
     } else {
-      pos = vec3(
-        pos.x * ca - pos.z * sa + sin(tShift) * 0.20,
-        pos.y + mod(uTime * (0.18 + seed * 0.22) + seed * 5.0, 5.4) - 2.7,
-        pos.x * sa + pos.z * ca + cos(tShift * 0.9) * 0.20
-      );
-      emissiveBoost = -0.35; // Tiny twinkling . : + dots, never chunky @ blobs
+      // Soft falling winter snowflakes drifting slowly downward
+      float fallSpeed = 0.22 + seed * 0.26;
+      float snowY = 4.6 - mod(uTime * fallSpeed + seed * 9.5, 9.2);
+      float swayX = sin(uTime * (0.55 + seed * 0.4) + seed * 18.0) * 0.42;
+      float swayZ = cos(uTime * (0.48 + seed * 0.35) + seed * 12.0) * 0.35;
+      pos = vec3(pos.x + swayX, snowY, pos.z + swayZ);
+      emissiveBoost = -0.32;
     }
 
-    float twinkle = 0.15 + 0.85 * pow(0.5 + 0.5 * sin(uTime * (3.4 + seed * 5.0) + seed * 42.0), 2.5);
-    if (twinkle < 0.42 && uAssembly > 0.85 && uDisperse < 0.1) {
+    float twinkle = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(uTime * (2.2 + seed * 3.5) + seed * 42.0), 2.0);
+    if (extra > 1.05 && twinkle < 0.38 && uAssembly > 0.85 && uDisperse < 0.1) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;
       vColor = vec3(0.0);
       vLum = 0.0;
       return;
     }
-    col *= (0.65 + 0.45 * twinkle);
+    col *= (0.62 + 0.44 * twinkle);
     pointScale = 1.0;
 
   // =========================================================================
@@ -190,31 +191,35 @@ void main() {
     ) * uWind * swayWeight;
     pos += windOffset;
 
-    // 3. Magical Swirling Particle Assembly (00:00-00:04 intro) + Disperse Mode
-    float startT = delay * 0.58;
-    float prog = smoothstep01(startT, startT + 0.38, uAssembly);
-    float ease = 1.0 - pow(1.0 - prog, 3.0);
+    // 3. Slow, Cool, Romantic Swirling Particle Assembly + Disperse Mode
+    float startT = delay * 0.62;
+    float prog = smoothstep01(startT, startT + 0.36, uAssembly);
+    // Ultra-silky quartic ease-out so every petal settles into place like slow-motion magic!
+    float invP = 1.0 - prog;
+    float ease = 1.0 - invP * invP * invP * invP;
     float scatter = (1.0 - ease) + uDisperse * 1.18;
 
-    if (scatter > 0.001) {
-      float spin = scatter * (3.4 + seed * 4.8);
+    if (scatter > 0.0008) {
+      float spin = scatter * (2.6 + seed * 3.8);
       float cs = cos(spin);
       float sn = sin(spin);
       vec2 rotXZ = vec2(pos.x * cs - pos.z * sn, pos.x * sn + pos.z * cs);
 
-      // Sweeping magical stream entering from left/upper-left like 00:00-00:02 in the video
+      // Slow, graceful winter stardust stream curving in from upper-right & depth (keeps left lyrics crisp!)
       vec3 streamDir = vec3(
-        -4.4 * scatter * scatter + (seed - 0.5) * 2.8 * scatter,
-        (fract(seed * 13.7) - 0.45) * 3.8 * scatter,
-        (fract(seed * 29.3) - 0.5) * 3.2 * scatter
+        3.2 * scatter * scatter + (seed - 0.5) * 2.6 * scatter,
+        (fract(seed * 13.7) - 0.35) * 3.0 * scatter + sin(scatter * 4.2 + seed * 10.0) * 0.42 * scatter,
+        (fract(seed * 29.3) - 0.35) * 3.2 * scatter
       );
-      pos = vec3(rotXZ.x, pos.y, rotXZ.y) * (1.0 + scatter * 0.72) + streamDir;
+      pos = vec3(rotXZ.x, pos.y, rotXZ.y) * (1.0 + scatter * 0.55) + streamDir;
 
-      // Shimmer into glittering cyan/pink stardust while particles fly in
-      float dustMix = clamp(scatter * 0.78, 0.0, 0.85);
-      col = mix(col, mix(uSparkleColor, vec3(1.0), fract(seed * 7.1) * 0.5), dustMix);
-      emissiveBoost += dustMix * 0.35;
-      pointScale *= mix(1.0, 0.88, clamp(scatter, 0.0, 1.0));
+      // Soft luminous starlight flare as each petal crystallizes into shape
+      float lockFlash = exp(-pow((prog - 0.88) / 0.09, 2.0)) * (1.0 - uDisperse);
+      float dustMix = clamp(scatter * 0.62 + lockFlash * 0.32, 0.0, 0.78);
+      col = mix(col, mix(uSparkleColor, vec3(1.0, 0.84, 0.94), 0.45), dustMix);
+      emissiveBoost += lockFlash * 0.28 - scatter * 0.25;
+      // Keep scattered dust delicate & starry (never a heavy solid block!)
+      pointScale *= mix(1.0, 0.42, clamp(scatter * 1.35, 0.0, 1.0));
     }
   }
 
@@ -280,19 +285,22 @@ void main() {
   vec3 H = normalize(Lkey + V);
   float spec = pow(max(abs(dot(N, H)), 0.0), 18.0) * 0.26;
 
-  float lightIntensity = 0.48 + 0.64 * keyWrap + 0.22 * fillWrap + 0.24 * rim + max(0.0, emissiveBoost);
-  vec3 litColor = col * lightIntensity + vec3(spec) * (0.40 + 0.60 * col);
+  float lightIntensity = 0.40 + 0.58 * keyWrap + 0.18 * fillWrap + 0.22 * rim + max(0.0, emissiveBoost);
+  vec3 litColor = col * lightIntensity + vec3(spec) * (0.34 + 0.66 * col);
 
-  // Rich vibrance preservation
+  // Rich vibrance preservation (keeps sakura pinks, magenta veins & champagne roses deeply saturated)
   vColor = clamp(litColor, 0.0, 1.0);
 
   // Perceived luminance -> drives ASCII glyph density
   float luma = dot(vColor, vec3(0.299, 0.587, 0.114));
   if (groupType >= 19.5) {
-    // Delicate sparkle glyph range (. , : + *)
+    // Delicate sparkle & snowfall glyph range (. , : + *)
     vLum = clamp(0.16 + luma * 0.36 + emissiveBoost * 0.22, 0.12, 0.52);
+  } else if (emissiveBoost < -0.05) {
+    // Delicate starry dust while assembling / dispersing
+    vLum = clamp(0.14 + luma * 0.42, 0.10, 0.54);
   } else {
-    vLum = clamp(0.28 + luma * 0.78 + max(0.0, emissiveBoost) * 0.20, 0.24, 1.0);
+    vLum = clamp(0.24 + luma * 0.76 + max(0.0, emissiveBoost) * 0.20, 0.22, 1.0);
   }
 }
 `;
@@ -673,15 +681,18 @@ export class AsciiBouquetRenderer {
     const aspect = this.canvas.width / Math.max(1, this.canvas.height);
     const proj = mat4Perspective((42 * Math.PI) / 180, aspect, 0.25, 45.0);
 
-    // Spherical orbit camera around bouquet target
+    // Spherical orbit camera around bouquet stem axis, with screen-space horizontal framing offset
     const r = state.camDist;
     const yaw = state.camYaw;
     const pitch = state.camPitch;
-    const target = [state.camTargetX, state.camTargetY, 0.0];
+    const rx = Math.cos(yaw);
+    const rz = -Math.sin(yaw);
+    const shift = state.camTargetX || 0.0;
+    const target = [rx * shift, state.camTargetY, rz * shift];
     const eye = [
-      target[0] + r * Math.cos(pitch) * Math.sin(yaw),
-      target[1] + r * Math.sin(pitch),
-      target[2] + r * Math.cos(pitch) * Math.cos(yaw),
+      rx * shift + r * Math.cos(pitch) * Math.sin(yaw),
+      state.camTargetY + r * Math.sin(pitch),
+      rz * shift + r * Math.cos(pitch) * Math.cos(yaw),
     ];
 
     const view = mat4LookAt(eye, target, [0, 1, 0]);
