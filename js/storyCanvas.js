@@ -26,9 +26,9 @@ export const STORY_CHAPTERS = [
     tag: 'BAB 03 / 05  •  LEWAT SATU CHAT',
     title: 'Nembak Lewat Chat — Dan Kamu Terima',
     caption:
-      'Akhirnya berani juga nembak kamu lewat chatan dengan jantung deg-degan… dan nggak disangka, ternyata kamu terima.',
-    // Waits until her acceptance bubble ("Iya, aku mau ♡") + heart burst appear!
-    minReadySec: 11.4,
+      'Akhirnya berani juga nembak kamu lewat chatan dengan jantung deg-degan… sempat ada jeda yang bikin takut, tapi ternyata kamu terima.',
+    // Waits until she thinks -> pauses -> types -> accepts ("Iya, aku mau ♡") + celebration!
+    minReadySec: 15.0,
   },
   {
     id: 3,
@@ -592,37 +592,114 @@ export class StoryCanvasRenderer {
   }
 
   // =========================================================================
-  // CHAPTER 3: NEMBAK LEWAT CHAT -> DITERIMA! (Flying message light trails!)
+  // CHAPTER 3: NEMBAK LEWAT CHAT -> CEWE MIKIR DULU -> JEDA NGETIK -> TERIMA!
+  // Living animated Boy & Girl characters (breathing, typing, anxious heartbeat, thinking pose, celebration hop!)
   // =========================================================================
   _drawChapter3ChatConfession(ctx, cx, cy, stageW, stageH, st, gt) {
     const floorY = cy + stageH * 0.42;
-    const heroH = Math.min(144, stageH * 0.42);
+    const heroH = Math.min(148, stageH * 0.43);
     const sideOffset = stageW * 0.39;
 
     const boyX = cx - sideOffset;
     const girlX = cx + sideOffset;
 
-    this._drawAsciiFigure(ctx, boyX, floorY, heroH, {
+    // Emotional timeline phases:
+    //  0.0 - 5.2s : Boy nervous typing & sending his 2 confession messages
+    //  5.4 - 10.2s: Girl READS ("seen ✓✓") and THINKS ("mikir dulu mau nggak ya...") while Boy waits nervously!
+    // 10.2 - 13.6s: Girl starts typing -> hesitates/pauses (11.6-12.3s) -> finishes typing!
+    // 13.8s+      : Girl sends "Iya, aku mau ♡" -> BOTH bounce & celebrate with glowing heart burst!
+    const boyTyping = (st > 0.15 && st < 1.3) || (st > 3.1 && st < 5.0);
+    const boyWaitingAnxious = st >= 5.2 && st < 13.8;
+    const girlThinking = st >= 5.6 && st < 10.2;
+    const girlTyping1 = st >= 10.2 && st < 11.6;
+    const girlHesitate = st >= 11.6 && st < 12.4;
+    const girlTyping2 = st >= 12.4 && st < 13.7;
+    const accepted = st >= 13.8;
+
+    // Living animations for Boy (breathing, typing thumb twitch, anxious sway, happy celebration hop!)
+    const boyBounce = accepted
+      ? Math.abs(Math.sin((st - 13.8) * 6.5)) * 12 * Math.exp(-(st - 13.8) * 0.45)
+      : Math.sin(gt * 2.6) * 1.8;
+    const boySway = boyWaitingAnxious
+      ? Math.sin(gt * 4.8) * 3.8
+      : boyTyping
+      ? Math.sin(gt * 7.5) * 1.6
+      : Math.sin(gt * 1.8) * 1.5;
+    const boyRightArm = accepted
+      ? 1.15 + Math.sin(gt * 8.0) * 0.16 // Happy celebratory arm lift!
+      : boyTyping
+      ? 0.72 + Math.sin(gt * 14.0) * 0.08 // Active phone typing motion!
+      : 0.64 + Math.sin(gt * 2.5) * 0.05;
+    const boyLeftArm = accepted
+      ? -0.95 - Math.sin(gt * 8.0) * 0.14
+      : boyWaitingAnxious
+      ? -0.35 + Math.sin(gt * 5.2) * 0.08
+      : -0.16;
+
+    // Living animations for Girl (gentle sway, thoughtful chin-tilt pause, blushing typing, joyful hop!)
+    const girlBounce = accepted
+      ? Math.abs(Math.sin((st - 13.8) * 6.8 + 0.5)) * 12 * Math.exp(-(st - 13.8) * 0.45)
+      : Math.sin(gt * 2.4 + 1.2) * 1.8;
+    const girlSway = girlThinking
+      ? Math.sin(gt * 2.0) * 4.6 // Thoughtful gentle side-to-side sway
+      : girlTyping1 || girlTyping2
+      ? Math.sin(gt * 6.8) * 1.8
+      : Math.sin(gt * 1.9 + 1.0) * 1.6;
+    const girlLeftArm = accepted
+      ? -1.12 - Math.sin(gt * 8.2) * 0.16
+      : girlTyping1 || girlTyping2
+      ? -0.74 - Math.sin(gt * 14.5) * 0.08
+      : -0.66 + Math.sin(gt * 2.2) * 0.04;
+    const girlRightArm = accepted
+      ? 0.92 + Math.sin(gt * 8.2) * 0.14
+      : girlThinking || girlHesitate
+      ? 0.98 + Math.sin(gt * 2.6) * 0.06 // Cute thinking hand lifted near chin!
+      : 0.16;
+
+    // Anxious pulsing heartbeat ring around Boy while waiting for her answer!
+    if (boyWaitingAnxious) {
+      const hb = (gt * 1.35) % 1.0;
+      const hx = boyX;
+      const hy = floorY - heroH * 0.62;
+      ctx.save();
+      ctx.strokeStyle = `rgba(118, 228, 255, ${(1 - hb) * 0.35})`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 12 + hb * 42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = '600 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = `rgba(148, 232, 255, ${0.55 + 0.35 * Math.sin(gt * 6)})`;
+      ctx.fillText('deg-degan...', boyX, floorY - heroH - 12);
+      ctx.restore();
+    }
+
+    // Draw Boy & Girl first, then chat box, then Girl's floating thinking bubble on top so it's 100% crisp!
+    this._drawAsciiFigure(ctx, boyX, floorY - boyBounce, heroH, {
       colorCore: '#8eeeff',
       colorEdge: '#2b88ff',
       isFemale: false,
-      armLeftAngle: -0.14,
-      armRightAngle: 0.72,
-      holdingPhone: true,
+      blush: accepted || boyWaitingAnxious,
+      swayX: boySway,
+      armLeftAngle: boyLeftArm,
+      armRightAngle: boyRightArm,
+      holdingPhone: !accepted,
     });
 
-    this._drawAsciiFigure(ctx, girlX, floorY, heroH * 0.91, {
+    this._drawAsciiFigure(ctx, girlX, floorY - girlBounce, heroH * 0.91, {
       colorCore: '#ffb0d8',
       colorEdge: '#e8488c',
       isFemale: true,
-      armLeftAngle: -0.72,
-      armRightAngle: 0.14,
-      holdingPhone: true,
+      blush: accepted || girlThinking || girlTyping1 || girlHesitate || girlTyping2,
+      swayX: girlSway,
+      armLeftAngle: girlLeftArm,
+      armRightAngle: girlRightArm,
+      holdingPhone: !accepted,
     });
 
-    // Cleanly elevated chat card so figures sit freely below-left & below-right!
-    const chatW = Math.min(365, stageW * 0.72);
-    const chatH = 212;
+    // Floating Glass-Terminal Chat Window
+    const chatW = Math.min(372, stageW * 0.72);
+    const chatH = 216;
     const chatX = cx - chatW * 0.5;
     const chatY = cy - stageH * 0.50;
 
@@ -630,7 +707,7 @@ export class StoryCanvasRenderer {
     this._roundRect(ctx, chatX, chatY, chatW, chatH, 16);
     ctx.fillStyle = 'rgba(10, 11, 20, 0.88)';
     ctx.fill();
-    ctx.strokeStyle = st > 10.6 ? 'rgba(255, 134, 194, 0.62)' : 'rgba(255, 255, 255, 0.14)';
+    ctx.strokeStyle = accepted ? 'rgba(255, 116, 152, 0.68)' : 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 1.25;
     ctx.stroke();
 
@@ -638,6 +715,19 @@ export class StoryCanvasRenderer {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
     ctx.textAlign = 'left';
     ctx.fillText('●  direct_message // malam_itu', chatX + 14, chatY + 20);
+    // Live online / read status on right side of chat header
+    ctx.textAlign = 'right';
+    ctx.fillStyle = girlTyping1 || girlTyping2 ? '#ff9ec8' : accepted ? '#ff7aa2' : 'rgba(130, 232, 255, 0.75)';
+    const hdrStatus =
+      girlTyping1 || girlTyping2
+        ? 'sedang mengetik...'
+        : girlThinking || girlHesitate
+        ? 'dibaca ✓✓'
+        : accepted
+        ? 'online ♡'
+        : 'online';
+    ctx.fillText(hdrStatus, chatX + chatW - 14, chatY + 20);
+
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.beginPath();
     ctx.moveTo(chatX + 12, chatY + 30);
@@ -646,17 +736,17 @@ export class StoryCanvasRenderer {
 
     const messages = [
       {
-        at: 1.2,
+        at: 1.3,
         from: 'boy',
         lines: ['Aku udah lama pengen bilang ini...', 'tiap minggu ketemu kamu rasanya beda.'],
       },
       {
-        at: 4.8,
+        at: 5.0,
         from: 'boy',
         lines: ['Boleh nggak mulai hari ini,', 'kamu jadi pacarku?'],
       },
       {
-        at: 10.2,
+        at: 13.7,
         from: 'girl',
         lines: ['Iya, aku mau ♡', 'Sebenarnya aku juga nunggu kamu bilang itu.'],
       },
@@ -670,11 +760,11 @@ export class StoryCanvasRenderer {
         const sx = isGirl ? girlX - 18 : boyX + 18;
         const sy = floorY - heroH * 0.56;
         const ex = isGirl ? chatX + chatW - 24 : chatX + 24;
-        const ey = chatY + chatH * 0.55;
+        const ey = chatY + chatH * 0.58;
         const fx = sx + (ex - sx) * easeOutCubic(flyT);
-        const fy = sy + (ey - sy) * easeOutCubic(flyT) - Math.sin(flyT * Math.PI) * 32;
+        const fy = sy + (ey - sy) * easeOutCubic(flyT) - Math.sin(flyT * Math.PI) * 34;
         const orb = ctx.createRadialGradient(fx, fy, 1, fx, fy, 14);
-        orb.addColorStop(0, isGirl ? 'rgba(255, 178, 220, 0.95)' : 'rgba(130, 238, 255, 0.95)');
+        orb.addColorStop(0, isGirl ? 'rgba(255, 178, 220, 0.96)' : 'rgba(130, 238, 255, 0.96)');
         orb.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = orb;
         ctx.beginPath();
@@ -683,7 +773,7 @@ export class StoryCanvasRenderer {
       }
     }
 
-    let curY = chatY + 44;
+    let curY = chatY + 42;
     for (let i = 0; i < messages.length; i++) {
       const m = messages[i];
       if (st < m.at) continue;
@@ -697,9 +787,9 @@ export class StoryCanvasRenderer {
       ctx.save();
       ctx.globalAlpha *= pop;
       this._roundRect(ctx, bx, by, bW, bH, 11);
-      ctx.fillStyle = isGirl ? 'rgba(255, 118, 178, 0.25)' : 'rgba(72, 198, 255, 0.18)';
+      ctx.fillStyle = isGirl ? 'rgba(255, 102, 152, 0.28)' : 'rgba(72, 198, 255, 0.18)';
       ctx.fill();
-      ctx.strokeStyle = isGirl ? 'rgba(255, 156, 206, 0.58)' : 'rgba(110, 224, 255, 0.44)';
+      ctx.strokeStyle = isGirl ? 'rgba(255, 148, 194, 0.65)' : 'rgba(110, 224, 255, 0.44)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -714,31 +804,76 @@ export class StoryCanvasRenderer {
       curY += bH + 9;
     }
 
-    const showBoyTyping = (st > 0.15 && st < 1.2) || (st > 3.2 && st < 4.8);
-    const showGirlTyping = st > 7.0 && st < 10.2;
-    if (showBoyTyping || showGirlTyping) {
-      const dotsCount = (Math.floor(gt * 3.8) % 3) + 1;
-      const tx = showGirlTyping ? chatX + chatW - 68 : chatX + 16;
-      ctx.font = '700 11.5px "JetBrains Mono", monospace';
-      ctx.fillStyle = showGirlTyping ? '#ff9ec8' : '#7ee8ff';
+    // Dynamic typing / seen pause status inside the chat box
+    if (boyTyping) {
+      const dots = '•'.repeat((Math.floor(gt * 4.0) % 3) + 1);
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#7ee8ff';
       ctx.textAlign = 'left';
-      ctx.fillText('•'.repeat(dotsCount) + ' typing', tx, curY + 12);
+      ctx.fillText(`${dots} mengetik`, chatX + 16, curY + 12);
+    } else if (girlThinking) {
+      ctx.font = '600 10.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(255, 210, 232, 0.55)';
+      ctx.textAlign = 'right';
+      ctx.fillText('dibaca ✓✓  •  hening sejenak...', chatX + chatW - 14, curY + 12);
+    } else if (girlTyping1 || girlTyping2) {
+      const dots = '•'.repeat((Math.floor(gt * 4.2) % 3) + 1);
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#ff9ec8';
+      ctx.textAlign = 'right';
+      ctx.fillText(`dia sedang mengetik ${dots}`, chatX + chatW - 14, curY + 12);
+    } else if (girlHesitate) {
+      ctx.font = '600 10.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(255, 180, 215, 0.72)';
+      ctx.textAlign = 'right';
+      ctx.fillText('...jeda sebentar...', chatX + chatW - 14, curY + 12);
     }
     ctx.restore();
 
-    // Soft celebratory heart & starlight burst once she accepts!
-    if (st > 10.4) {
-      const burstT = clamp((st - 10.4) / 3.4, 0, 1);
+    // Girl's floating thinking bubble rendered cleanly above & to the right of the chat card
+    if (girlThinking || girlHesitate) {
+      const thinkX = Math.min(this.width - 96, girlX + 34);
+      const thinkY = floorY - heroH - 18 + Math.sin(gt * 2.8) * 4;
       ctx.save();
-      ctx.font = '700 13px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      for (let i = 0; i < 28; i++) {
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(255, 196, 224, 0.65)';
+      ctx.fillText('°', girlX + 6, thinkY + 16);
+      ctx.fillText('o', girlX + 14, thinkY + 10);
+
+      const label = girlHesitate ? 'hmm... bilang iya ah ♡' : 'mikir dulu... mau ga ya?';
+      const pillW = 158;
+      this._roundRect(ctx, thinkX - pillW * 0.5, thinkY - 18, pillW, 24, 12);
+      ctx.fillStyle = 'rgba(22, 12, 24, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 168, 212, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.font = '600 9.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#ffdcf0';
+      ctx.fillText(label, thinkX, thinkY - 3);
+      ctx.restore();
+    }
+
+    // Lush celebratory heart & golden star burst once she accepts!
+    if (accepted) {
+      const burstT = clamp((st - 13.8) / 3.8, 0, 1);
+      ctx.save();
+      ctx.font = '700 13.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < 34; i++) {
         const sp = this.sparks[i];
-        const dist = 42 + burstT * 168 * sp.r;
+        const dist = 42 + burstT * 175 * sp.r;
         const sx = cx + Math.cos(sp.angle + gt * 0.45) * dist;
-        const sy = cy - 22 + Math.sin(sp.angle + gt * 0.45) * dist * 0.62 - burstT * 26;
-        const a = Math.sin(clamp(burstT * 1.3, 0, 1) * Math.PI) * 0.8 + 0.18;
-        ctx.fillStyle = i % 2 === 0 ? `rgba(255, 148, 202, ${a})` : `rgba(128, 236, 255, ${a})`;
+        const sy = cy - 22 + Math.sin(sp.angle + gt * 0.45) * dist * 0.62 - burstT * 28;
+        const a = Math.sin(clamp(burstT * 1.25, 0, 1) * Math.PI) * 0.85 + 0.15;
+        ctx.fillStyle =
+          i % 3 === 0
+            ? `rgba(255, 112, 152, ${a})`
+            : i % 3 === 1
+            ? `rgba(255, 224, 150, ${a})`
+            : `rgba(128, 236, 255, ${a})`;
         ctx.fillText(sp.ch, sx, sy);
       }
       ctx.restore();

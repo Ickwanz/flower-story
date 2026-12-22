@@ -28,45 +28,63 @@ const lyrics = new RomanticLyrics(
 );
 
 const params = new URLSearchParams(window.location.search);
-const initialThemeId = THEMES[params.get('theme')] ? params.get('theme') : 'blush';
+// Royal Crimson Red is now the signature default bouquet!
+const initialThemeId = THEMES[params.get('theme')] ? params.get('theme') : 'crimson';
 let currentTheme = THEMES[initialThemeId];
 let currentCharset = CHARSETS.classic;
 let currentRes = RESOLUTIONS.fine;
+
+// Calm, deeply touching romantic whispers during the Luxury Red Flower Finale
+const FINALE_WHISPERS = [
+  'Di antara ramainya dunia, bersamamu selalu terasa paling tenang.',
+  'Bunga merah ini mungkin cuma susunan kode… tapi perasaanku ke kamu selalu nyata.',
+  'Terima kasih sudah mau belajar mencintai dan dicintai bareng aku, pelan-pelan.',
+  'Kita nggak perlu buru-buru—cukup genggam tanganku, kita jalani prosesnya sama-sama.',
+  'Merry Christmas, sayang. Terima kasih sudah tetap di sini, bersamaku hari ini. ♡',
+];
 
 const state = {
   started: false,
   chapterIdx: 0, // 0..4 = Story chapters, 5 = 3D Bouquet Finale
   sceneTime: 0,
   chapterFade: 0,
-  chapterUnlockSec: 5.5, // Exact duration until every caption word & scene beat has appeared
+  chapterUnlockSec: 5.5,
   nextUnlocked: false,
 
   time: 0,
   assembly: 0.0,
-  assemblySpeed: 0.118, // Slow ~8.5s romantic bloom
+  assemblySpeed: 0.105, // Luxurious ~9.5s slow crimson spiral bloom!
   introActive: true,
   disperse: 0.0,
   disperseTarget: 0.0,
-  bloom: -0.22,
-  bloomTarget: 0.16,
+  bloom: -0.26,
+  bloomTarget: 0.18,
   wind: 1.0,
   autoOrbit: true,
 
   // Camera spherical orbit
-  camYaw: -0.78,
+  camYaw: -0.82,
   camYawTarget: -0.08,
-  camPitch: 0.06,
-  camPitchTarget: 0.20,
-  camDist: 14.8,
-  camDistTarget: 11.4,
-  camTargetX: -1.05,
-  camTargetXDesired: -1.05,
-  camTargetY: -0.34,
-  camTargetYDesired: -0.34,
+  camPitch: 0.08,
+  camPitchTarget: 0.22,
+  camDist: 15.2,
+  camDistTarget: 12.0,
+  camTargetX: -1.30,
+  camTargetXDesired: -1.30,
+  camTargetY: -0.52,
+  camTargetYDesired: -0.52,
 
-  butterflyCount: 2,
+  // Butterflies appear 1-by-1 up to 5 butterflies!
+  butterflyCount: 0.0,
+  butterflyTargetCount: 5,
+  butterflyAutoSpawn: true,
+  lastWholeButterflies: 0,
   butterflyTarget: [0.0, 1.8, 1.6],
   butterflyAttract: 0.0,
+
+  // Calm finale whispers rotation
+  whisperIdx: 0,
+  whisperElapsed: 0,
 
   pointerNDC: [0, 0],
   pointerActive: false,
@@ -150,21 +168,56 @@ function goToChapter(idx) {
   }
 }
 
+const whisperLineEl = document.getElementById('whisperLine');
+const bfCountEl = document.getElementById('bfCount');
+
+function getWhisperList() {
+  if (giftMsg) {
+    return [FINALE_WHISPERS[0], giftMsg, ...FINALE_WHISPERS.slice(1)];
+  }
+  return FINALE_WHISPERS;
+}
+
+function renderFinaleWhisper(idx) {
+  if (!whisperLineEl) return;
+  const list = getWhisperList();
+  const text = list[idx % list.length];
+  const words = text.split(/\s+/).filter(Boolean);
+  whisperLineEl.innerHTML = words
+    .map((w, i) => {
+      const delay = (0.18 + i * 0.20).toFixed(2);
+      return `<span class="whisper-word" style="animation-delay:${delay}s">${escapeText(w)}</span>`;
+    })
+    .join(' ');
+}
+
 function startBouquetSlowReveal() {
   state.assembly = 0.0;
   state.introActive = true;
   state.disperseTarget = 0.0;
-  state.bloom = -0.24;
-  state.camYaw = -0.78;
+  state.bloom = -0.28;
+  state.camYaw = -0.82;
   state.camYawTarget = -0.08;
-  state.camPitch = 0.06;
-  state.camPitchTarget = 0.20;
+  state.camPitch = 0.08;
+  state.camPitchTarget = 0.22;
   const dist = getBaseCameraDist();
-  state.camDist = dist + 3.4;
+  state.camDist = dist + 3.6;
   state.camDistTarget = dist;
   syncLayoutCameraOffset(false);
   state.camTargetX = state.camTargetXDesired;
   state.camTargetY = state.camTargetYDesired;
+
+  // Stage butterflies 1-by-1 gracefully up to 5 butterflies!
+  state.butterflyCount = 0.0;
+  state.butterflyTargetCount = 5;
+  state.butterflyAutoSpawn = true;
+  state.lastWholeButterflies = 0;
+  if (bfCountEl) bfCountEl.textContent = '0/5';
+
+  // Start calm romantic finale whispers cleanly
+  state.whisperIdx = 0;
+  state.whisperElapsed = 0;
+  renderFinaleWhisper(0);
 }
 
 // Click-to-Begin Opening Curtain
@@ -299,9 +352,9 @@ function getBaseCameraDist() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const aspect = w / Math.max(1, h);
-  if (w >= 960) return 11.4;
-  if (aspect < 0.85) return 14.2;
-  return 12.6;
+  if (w >= 960) return 12.1;
+  if (aspect < 0.85) return 14.6;
+  return 13.0;
 }
 
 function syncLayoutCameraOffset(resetDist = false) {
@@ -315,12 +368,12 @@ function syncLayoutCameraOffset(resetDist = false) {
 
   const macroT = Math.max(0, Math.min(1, (8.6 - state.camDistTarget) / 5.0));
 
-  // Align bouquet precisely on the 63% right-center axis on desktop!
-  let baseX = w >= 860 ? -1.30 : -0.25;
-  let baseY = w >= 860 ? -0.34 : -0.22;
+  // Align bouquet precisely on the 63% axis, slightly lifted above the calm romantic whisper line!
+  let baseX = w >= 860 ? -1.30 : -0.20;
+  let baseY = w >= 860 ? -0.62 : -0.45;
 
   if (codeOpen) baseY -= 0.72;
-  else if (drawerOpen) baseY -= 0.32;
+  else if (drawerOpen) baseY -= 0.34;
 
   state.camTargetXDesired = baseX * (1.0 - macroT);
   state.camTargetYDesired = baseY + macroT * (1.52 - baseY);
@@ -470,10 +523,15 @@ function toggleDisperse() {
 }
 
 function summonButterfly() {
-  state.butterflyCount = state.butterflyCount >= 5 ? 1 : state.butterflyCount + 1;
-  document.getElementById('bfCount').textContent = String(state.butterflyCount);
+  state.butterflyAutoSpawn = false;
+  const cur = Math.round(state.butterflyTargetCount);
+  const next = cur >= 5 ? 1 : cur + 1;
+  state.butterflyTargetCount = next;
+  state.butterflyCount = next;
+  state.lastWholeButterflies = next;
+  if (bfCountEl) bfCountEl.textContent = `${next}/5`;
   audio.playButterflyFlutter();
-  showToast(`🦋 ${state.butterflyCount} Kupu-kupu terbang`);
+  showToast(`🦋 ${next} Kupu-kupu terbang`);
 }
 
 document.getElementById('btnReplay').addEventListener('click', replayBouquetBloom);
@@ -685,8 +743,29 @@ function tick(now) {
 
       if (state.pulseAge < 3.0) state.pulseAge += dt;
 
+      // Magical 1-by-1 butterfly entrance up to 5 butterflies (~2.2s per butterfly)!
+      if (state.butterflyAutoSpawn && state.butterflyCount < state.butterflyTargetCount) {
+        // First butterfly glides in as soon as the bouquet starts forming; each next enters gently
+        const spawnRate = state.butterflyCount < 1.0 ? 0.55 : 0.42;
+        state.butterflyCount = Math.min(state.butterflyTargetCount, state.butterflyCount + dt * spawnRate);
+        const whole = Math.min(5, Math.ceil(Math.max(0, state.butterflyCount - 0.15)));
+        if (whole > state.lastWholeButterflies) {
+          state.lastWholeButterflies = whole;
+          if (bfCountEl) bfCountEl.textContent = `${whole}/5`;
+          if (whole > 1) audio.playBloomChime(0.3 + whole * 0.12);
+        }
+      }
+
+      // Rotate calm, heart-touching romantic whispers every 6.8 seconds
+      state.whisperElapsed += dt;
+      if (state.whisperElapsed >= 6.8) {
+        state.whisperElapsed = 0;
+        state.whisperIdx++;
+        renderFinaleWhisper(state.whisperIdx);
+      }
+
       if (state.autoOrbit && !isDragging && state.assembly > 0.72) {
-        state.camYawTarget += dt * 0.16;
+        state.camYawTarget += dt * 0.15;
       }
 
       state.camYaw += (state.camYawTarget - state.camYaw) * camDamp;

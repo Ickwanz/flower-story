@@ -40,26 +40,27 @@ float smoothstep01(float e0, float e1, float x) {
   return t * t * (3.0 - 2.0 * t);
 }
 
-// Compute 3D orbital flight position for butterfly index idx at time t
+// Compute 3D orbital flight position for butterfly index idx (0..4) at time t
 vec3 butterflyOrbit(float idx, float t) {
-  float speed = 0.56 + idx * 0.11;
-  float phase = idx * 1.48;
+  float speed = 0.48 + idx * 0.095;
+  float phase = idx * 1.32;
   float a = t * speed + phase;
 
-  // Sweep gracefully across the front and crown of the bouquet (like the video!)
-  float radX = 2.05 + 0.48 * sin(a * 0.7 + idx) + idx * 0.18;
-  float radZ = 2.10 + 0.45 * cos(a * 0.6 + idx);
-  float x = sin(a) * radX + 0.38 * sin(a * 2.0 + idx);
-  float z = cos(a * 0.85) * radZ + 0.75;
-  float y = 2.15 + 0.78 * sin(a * 1.35 + idx * 1.7) + 0.28 * cos(a * 2.1);
+  // Distinct, photogenic layered 3D flight rings framing the luxury crimson bouquet
+  float radX = 1.95 + 0.45 * sin(a * 0.72 + idx) + idx * 0.24;
+  float radZ = 2.00 + 0.42 * cos(a * 0.62 + idx) + idx * 0.16;
+  float x = sin(a) * radX + 0.34 * sin(a * 2.0 + idx);
+  float z = cos(a * 0.85) * radZ + 0.72;
+  float yBase = 1.85 + (mod(idx, 3.0) - 1.0) * 0.65;
+  float y = yBase + 0.72 * sin(a * 1.30 + idx * 1.7) + 0.24 * cos(a * 2.1);
 
-  // During early intro (uAssembly < 0.7), butterfly #0 swoops right across the forming particles
+  // During early intro (uAssembly < 0.85), butterfly #0 swoops gracefully across the forming stardust
   if (idx < 0.5 && uAssembly < 0.95) {
     float introT = clamp(uAssembly / 0.95, 0.0, 1.0);
     vec3 introPos = vec3(
-      mix(-2.6, 1.55, introT) + sin(introT * 6.28318) * 0.65,
-      mix(0.35, 2.25, introT) + sin(introT * 3.14159) * 0.55,
-      1.75 + cos(introT * 4.5) * 0.65
+      mix(2.6, 1.45, introT) + sin(introT * 6.28318) * 0.55,
+      mix(0.45, 2.35, introT) + sin(introT * 3.14159) * 0.50,
+      1.85 + cos(introT * 4.5) * 0.55
     );
     return mix(introPos, vec3(x, y, z), smoothstep01(0.55, 1.0, introT));
   }
@@ -80,11 +81,12 @@ void main() {
   float emissiveBoost = 0.0;
 
   // =========================================================================
-  // CASE A: ARTICULATED 3D BUTTERFLIES (groupType 10..14)
+  // CASE A: ARTICULATED 3D BUTTERFLIES (1-by-1 smooth magical reveal up to 5!)
   // =========================================================================
   if (groupType >= 9.5 && groupType < 19.5) {
     float bIdx = floor(groupType - 10.0 + 0.5);
-    if (bIdx >= uButterflyCount) {
+    float bfReveal = smoothstep01(bIdx, bIdx + 0.85, uButterflyCount);
+    if (bfReveal <= 0.01) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;
       vColor = vec3(0.0);
@@ -92,23 +94,27 @@ void main() {
       return;
     }
 
-    // Flap left/right wings around body spine
+    // Flap left/right wings around body spine & smoothly unfurl on entrance
     float wingSide = aBloom.x;
-    float flapFreq = 9.2 + bIdx * 1.35;
+    float flapFreq = 8.8 + bIdx * 1.15;
     float flap = sin(uTime * flapFreq + bIdx * 2.3) * 0.82 + 0.16;
-    vec3 localP = pos;
+    vec3 localP = pos * (0.25 + 0.75 * bfReveal);
     if (abs(wingSide) > 0.5) {
       float cf = cos(flap);
       float sf = sin(flap);
-      localP.x = pos.x * cf;
-      localP.y = pos.y + abs(pos.x) * sf;
-      // Rotate wing normal with flap
+      localP.x = localP.x * cf;
+      localP.y = localP.y + abs(localP.x) * sf;
       norm = normalize(vec3(-wingSide * sf, cf, 0.08));
     }
 
     // Flight center + velocity tangent for natural heading & banking
     vec3 pNow = butterflyOrbit(bIdx, uTime);
     vec3 pNext = butterflyOrbit(bIdx, uTime + 0.06);
+
+    // Smoothly rise out of the glowing heart of the bouquet when first materializing!
+    vec3 spawnHeart = vec3(0.0, 1.15, 0.45);
+    pNow = mix(spawnHeart, pNow, bfReveal);
+    pNext = mix(spawnHeart + vec3(0.0, 0.25, 0.1), pNext, bfReveal);
 
     // Gently attract butterfly 0 toward clicked target
     if (bIdx < 0.5 && uButterflyAttract > 0.01) {
@@ -121,7 +127,6 @@ void main() {
     vec3 right = normalize(cross(fwd, upRef));
     vec3 up = cross(right, fwd);
 
-    // Subtle banking roll & hovering bob
     float bank = sin(uTime * 1.4 + bIdx * 2.0) * 0.25;
     vec3 bRight = right * cos(bank) + up * sin(bank);
     vec3 bUp = -right * sin(bank) + up * cos(bank);
@@ -129,10 +134,11 @@ void main() {
     pos = pNow + bRight * localP.x + bUp * localP.y - fwd * localP.z;
     norm = normalize(bRight * norm.x + bUp * norm.y - fwd * norm.z);
 
-    // Iridescent wing shimmer when catching light
-    float irid = 0.18 + 0.28 * abs(sin(flap * 1.4 + seed * 6.0));
-    col = col * (1.08 + irid);
-    emissiveBoost = 0.26;
+    // Golden-iridescent shimmer + luminous birth flash as each butterfly emerges 1-by-1!
+    float birthFlash = (1.0 - bfReveal) * 0.75;
+    float irid = 0.20 + 0.30 * abs(sin(flap * 1.4 + seed * 6.0));
+    col = mix(col * (1.10 + irid), vec3(1.0, 0.94, 0.78), birthFlash * 0.65);
+    emissiveBoost = 0.28 + birthFlash * 0.45;
     pointScale = max(pointScale, uBasePointSize * 1.32);
 
   // =========================================================================

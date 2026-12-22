@@ -1,7 +1,7 @@
 :root {
   --bg: #000000;
-  --accent: #ff7eb6;
-  --accent-soft: rgba(255, 126, 182, 0.18);
+  --accent: #ff4d6d;
+  --accent-soft: rgba(255, 77, 109, 0.20);
   --cyan: #6ce6ff;
   --surface: rgba(10, 10, 16, 0.72);
   --surface-strong: rgba(13, 13, 22, 0.92);
@@ -517,6 +517,51 @@ body.mode-bouquet .story-footer {
 }
 
 /* ============================================================================
+   FINALE CALM ROMANTIC WHISPER (Small, legible, deeply touching — never overlaps bouquet!)
+   ============================================================================ */
+.finale-whisper {
+  position: fixed;
+  left: var(--stage-axis);
+  bottom: 60px;
+  transform: translateX(-50%);
+  width: min(500px, 50vw);
+  text-align: center;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity 1.1s ease, transform 0.9s ease;
+}
+
+body.mode-bouquet .finale-whisper {
+  opacity: 1;
+}
+
+body.cinema-mode.mode-bouquet .finale-whisper {
+  bottom: 26px;
+}
+
+.whisper-line {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(16px, 1.48vw, 21px);
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: rgba(255, 242, 246, 0.92);
+  text-shadow:
+    0 2px 18px rgba(0, 0, 0, 0.96),
+    0 0 22px rgba(255, 92, 128, 0.24);
+}
+
+.whisper-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(6px);
+  filter: blur(4px);
+  animation: storyWordIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ============================================================================
    FINALE BOUQUET BOTTOM EDGE CONTROLS (Aligned neatly on the exact bouquet axis!)
    ============================================================================ */
 .bottom-edge {
@@ -834,4 +879,6 @@ body.cinema-mode .cinema-restore { opacity: 0.65; pointer-events: auto; }
   .story-caption { padding: 10px 13px; }
   .story-caption-text { font-size: 12px; min-height: 36px; }
   .next-btn { height: 35px; font-size: 11.5px; }
+  .finale-whisper { width: calc(100vw - 32px); bottom: 54px; }
+  .whisper-line { font-size: 15px; }
 }

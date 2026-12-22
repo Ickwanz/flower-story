@@ -4,6 +4,47 @@
  */
 
 export const THEMES = {
+  crimson: {
+    id: 'crimson',
+    name: 'Royal Crimson',
+    dot: '#ef4444',
+    accent: '#ff4d6d',
+    accentSoft: 'rgba(255, 77, 109, 0.20)',
+    // Luxury dark velvet burgundy-obsidian paper with shimmering champagne-gold rim
+    paperDark: [0.22, 0.08, 0.12],
+    paperLight: [0.54, 0.20, 0.28],
+    paperRim: [1.0, 0.86, 0.56],
+    // Champagne gold satin ribbon bow
+    ribbonDark: [0.70, 0.50, 0.20],
+    ribbonLight: [1.0, 0.90, 0.58],
+    // Deep ruby-scarlet Stargazer Lilies with luminous blush-gold edges & bright gold anthers
+    lilyThroat: [0.96, 0.78, 0.28],
+    lilyMidrib: [0.82, 0.03, 0.12],
+    lilyBody: [1.0, 0.14, 0.26],
+    lilyEdge: [1.0, 0.86, 0.84],
+    lilySpot: [0.30, 0.01, 0.05],
+    anther: [1.0, 0.84, 0.28],
+    filament: [1.0, 0.90, 0.68],
+    // Velvet red, scarlet, deep wine, and champagne-blush accent roses
+    roses: [
+      { dark: [0.44, 0.03, 0.08], light: [0.98, 0.14, 0.24] }, // Royal velvet red
+      { dark: [0.58, 0.06, 0.14], light: [1.0, 0.30, 0.38] },  // Bright ruby scarlet
+      { dark: [0.32, 0.02, 0.07], light: [0.82, 0.08, 0.18] }, // Deep wine rose
+      { dark: [0.68, 0.36, 0.30], light: [1.0, 0.82, 0.74] },  // Warm champagne-blush contrast rose
+    ],
+    // Rich emerald-gold foliage
+    leafDark: [0.06, 0.26, 0.13],
+    leafLight: [0.24, 0.58, 0.30],
+    breath: [1.0, 0.94, 0.80],
+    // Radiant golden-champagne & luminous sapphire-gold Morpho butterflies!
+    wingInner: [1.0, 0.88, 0.40],
+    wingOuter: [0.98, 0.42, 0.14],
+    wingBorder: [0.14, 0.06, 0.06],
+    wingSpot: [1.0, 0.98, 0.88],
+    sparkleA: [1.0, 0.82, 0.38],
+    sparkleB: [1.0, 0.32, 0.46],
+  },
+
   blush: {
     id: 'blush',
     name: 'Stargazer Blush',
@@ -43,41 +84,6 @@ export const THEMES = {
     wingSpot: [0.96, 0.99, 1.0],
     sparkleA: [0.36, 0.88, 1.0],
     sparkleB: [1.0, 0.66, 0.84],
-  },
-
-  crimson: {
-    id: 'crimson',
-    name: 'Midnight Crimson',
-    dot: '#ef4444',
-    accent: '#ff5268',
-    accentSoft: 'rgba(255, 82, 104, 0.18)',
-    paperDark: [0.24, 0.18, 0.22],
-    paperLight: [0.48, 0.36, 0.42],
-    paperRim: [0.98, 0.82, 0.50],
-    ribbonDark: [0.68, 0.48, 0.18],
-    ribbonLight: [1.0, 0.86, 0.46],
-    lilyThroat: [0.94, 0.76, 0.24],
-    lilyMidrib: [0.84, 0.05, 0.14],
-    lilyBody: [0.98, 0.18, 0.28],
-    lilyEdge: [1.0, 0.88, 0.86],
-    lilySpot: [0.28, 0.01, 0.05],
-    anther: [1.0, 0.80, 0.22],
-    filament: [0.98, 0.86, 0.66],
-    roses: [
-      { dark: [0.46, 0.04, 0.09], light: [0.96, 0.16, 0.24] },
-      { dark: [0.56, 0.08, 0.14], light: [1.0, 0.34, 0.40] },
-      { dark: [0.36, 0.03, 0.08], light: [0.82, 0.10, 0.20] },
-      { dark: [0.68, 0.40, 0.32], light: [1.0, 0.82, 0.74] },
-    ],
-    leafDark: [0.08, 0.28, 0.16],
-    leafLight: [0.26, 0.58, 0.34],
-    breath: [1.0, 0.92, 0.76],
-    wingInner: [1.0, 0.88, 0.34],
-    wingOuter: [0.98, 0.48, 0.12],
-    wingBorder: [0.14, 0.07, 0.06],
-    wingSpot: [1.0, 0.98, 0.86],
-    sparkleA: [1.0, 0.80, 0.34],
-    sparkleB: [1.0, 0.38, 0.48],
   },
 
   sapphire: {
