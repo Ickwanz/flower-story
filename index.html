@@ -6,6 +6,7 @@
   <title>Merry Christmas, I Miss You — Our Interactive Story &amp; 3D Bouquet</title>
   <meta name="description" content="Cerita cinta interaktif bergaya ASCII Art diiringi lagu Merry Christmas, I Miss You — dari pertemuan di keramaian hingga buket bunga 3D interaktif." />
   <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <meta property="og:title" content="Merry Christmas, I Miss You — Our Story & 3D Flower Bouquet" />
   <meta property="og:description" content="Buka cerita perjalanan kita dari pertemuan di keramaian hingga buket bunga 3D interaktif." />
   <meta property="og:type" content="website" />
@@ -21,9 +22,35 @@
   <!-- Fullscreen 2D Interactive ASCII Story Stage -->
   <canvas id="storyCanvas" aria-hidden="true"></canvas>
 
-  <!-- CLICK-TO-BEGIN ROMANTIC OPENING SCREEN -->
+  <!-- CLICK-TO-BEGIN ROMANTIC OPENING SCREEN (Direct Visit OR Special Gift Letter!) -->
   <div class="start-overlay" id="startOverlay">
-    <div class="start-card">
+    <!-- MODE A: Direct Visit Opening Card -->
+    <div class="start-card" id="directStartCard">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="54" height="54">
+          <defs>
+            <linearGradient id="emblemPetal" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ff85a2"/>
+              <stop offset="55%" stop-color="#e11d48"/>
+              <stop offset="100%" stop-color="#881337"/>
+            </linearGradient>
+            <linearGradient id="emblemGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <g transform="translate(32 32)">
+            <path d="M0-24 C8-16 9-6 0 0 C-9-6 -8-16 0-24Z" fill="url(#emblemPetal)"/>
+            <path d="M0-24 C8-16 9-6 0 0 C-9-6 -8-16 0-24Z" fill="url(#emblemPetal)" transform="rotate(60)"/>
+            <path d="M0-24 C8-16 9-6 0 0 C-9-6 -8-16 0-24Z" fill="url(#emblemPetal)" transform="rotate(120)"/>
+            <path d="M0-24 C8-16 9-6 0 0 C-9-6 -8-16 0-24Z" fill="url(#emblemPetal)" transform="rotate(180)"/>
+            <path d="M0-24 C8-16 9-6 0 0 C-9-6 -8-16 0-24Z" fill="url(#emblemPetal)" transform="rotate(240)"/>
+            <path d="M0-24 C8-16 9-6 0 0 C-9-6 -8-16 0-24Z" fill="url(#emblemPetal)" transform="rotate(300)"/>
+            <circle cx="0" cy="0" r="6" fill="url(#emblemGold)"/>
+            <circle cx="0" cy="0" r="2.3" fill="#fff7ed"/>
+          </g>
+        </svg>
+      </div>
       <div class="start-eyebrow">✦ A LITTLE STORY ABOUT US ✦</div>
       <h1 class="start-title">Merry Christmas, <em>I Miss You</em></h1>
       <p class="start-desc">
@@ -34,15 +61,60 @@
       </button>
       <div class="start-note">♪ Klik untuk memutar lagu &amp; memulai cerita kita</div>
     </div>
+
+    <!-- MODE B: Special Gift Link "For You" Digital Envelope & Letter -->
+    <div class="gift-letter-wrap" id="giftLetterWrap" hidden>
+      <!-- Step 1: Sealed Luxury Envelope -->
+      <div class="envelope-stage" id="envelopeStage">
+        <div class="mail-pill">✉ NEW MESSAGE • FOR YOU</div>
+        <div class="envelope-box" id="btnOpenEnvelope" role="button" tabindex="0" aria-label="Buka Surat Untukmu">
+          <div class="envelope-flap"></div>
+          <div class="envelope-body">
+            <div class="envelope-seal">
+              <img src="./assets/favicon.svg" alt="Flower Seal" width="38" height="38" />
+            </div>
+            <div class="envelope-to-label">FOR YOU</div>
+            <div class="envelope-recipient" id="envRecipient">Someone Special</div>
+            <div class="envelope-from" id="envFrom"></div>
+          </div>
+        </div>
+        <button class="start-btn" id="btnOpenEnvelopeCta">✉ Buka Surat Ini</button>
+        <div class="start-note">Seseorang mengirimkan pesan &amp; buket bunga spesial untukmu</div>
+      </div>
+
+      <!-- Step 2: Opened Personal Letter -> Click to Enter Story! -->
+      <div class="letter-opened" id="letterOpened" hidden>
+        <div class="letter-head">
+          <img src="./assets/favicon.svg" alt="Flower Logo" width="28" height="28" class="letter-logo" />
+          <div class="letter-meta">
+            <div class="letter-kicker">✉ SPECIAL LETTER • FOR YOU</div>
+            <div class="letter-to" id="letterToName">To: Someone Special</div>
+          </div>
+        </div>
+        <div class="letter-divider"></div>
+        <p class="letter-message" id="letterMessageBody"></p>
+        <div class="letter-footer">
+          <span class="letter-sign" id="letterFromSign">— always yours ♡</span>
+          <button class="start-btn letter-cta" id="btnStartFromGift">
+            <span>✨ Lihat Cerita &amp; Bunganya →</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Minimal Top Corner HUD -->
   <header class="hud-top">
-    <button class="music-pill" id="btnAudio" title="Putar / Jeda Lagu Merry Christmas, I Miss You (M)">
-      <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span id="audioLabel">♪ Merry Christmas, I Miss You</span>
-      <span class="track-sub" id="audioStatus">• Ready</span>
-    </button>
+    <div class="hud-left-cluster">
+      <div class="hud-logo" title="Flower Story 3D">
+        <img src="./assets/favicon.svg" alt="Logo Bunga" width="24" height="24" />
+      </div>
+      <button class="music-pill" id="btnAudio" title="Putar / Jeda Lagu Merry Christmas, I Miss You (M)">
+        <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="audioLabel">♪ Merry Christmas, I Miss You</span>
+        <span class="track-sub" id="audioStatus">• Ready</span>
+      </button>
+    </div>
 
     <div class="top-actions">
       <button class="icon-btn" id="btnGift" title="Kartu Ucapan & Share Link">
@@ -160,19 +232,24 @@
   <div class="modal-backdrop" id="giftModal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-title">
-        <span>🎄 Kartu Ucapan &amp; Share Link</span>
+        <span>✉ Buat Link Gift &amp; Surat Untuknya</span>
         <button class="dock-btn" id="btnCloseModal">✕</button>
       </div>
       <div class="field">
-        <label for="inputTo">Untuk Siapa (muncul di kiri)</label>
-        <input id="inputTo" type="text" maxlength="48" placeholder="Misal: Untuk Kamu..." />
+        <label for="inputTo">Untuk Siapa (Nama Penerima)</label>
+        <input id="inputTo" type="text" maxlength="48" placeholder="Misal: Sayangku / Nama Pacarmu..." />
       </div>
       <div class="field">
-        <label for="inputMsg">Catatan Tambahan</label>
-        <textarea id="inputMsg" maxlength="160" placeholder="Misal: Terima kasih sudah mau jalanin proses ini bareng aku 🤍"></textarea>
+        <label for="inputFrom">Dari Siapa (opsional)</label>
+        <input id="inputFrom" type="text" maxlength="40" placeholder="Misal: Namamu..." />
+      </div>
+      <div class="field">
+        <label for="inputMsg">Pesan Surat Pembuka ("For You")</label>
+        <textarea id="inputMsg" maxlength="260" placeholder="Misal: Hai sayang, makasih ya udah selalu ada dan mau jalanin proses ini bareng aku. Buka pelan-pelan ya, ada cerita & bunga buat kamu 🤍"></textarea>
       </div>
       <div class="modal-actions">
-        <button class="dock-btn" id="btnCopyShare">🔗 Copy Share Link</button>
+        <button class="dock-btn" id="btnPreviewGift" title="Lihat tampilan amplop For You seperti yang diterima pacarmu">👀 Preview Surat</button>
+        <button class="dock-btn" id="btnCopyShare">🔗 Copy Gift Link</button>
         <button class="primary-btn" id="btnApplyGift">Simpan</button>
       </div>
     </div>

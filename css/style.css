@@ -98,6 +98,260 @@ body.mode-bouquet #stage {
   gap: 16px;
 }
 
+.brand-emblem {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(255, 77, 109, 0.22), rgba(255, 77, 109, 0.02) 72%);
+  border: 1px solid rgba(255, 130, 160, 0.28);
+  box-shadow: 0 0 34px rgba(255, 77, 109, 0.28);
+  animation: floatLogo 4.2s ease-in-out infinite;
+}
+
+@keyframes floatLogo {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.04); }
+}
+
+.hud-left-cluster {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid rgba(255, 126, 156, 0.30);
+  box-shadow: 0 0 16px rgba(255, 77, 109, 0.22);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   SPECIAL GIFT LINK: "FOR YOU" DIGITAL ENVELOPE & LETTER
+   ============================================================================ */
+.gift-letter-wrap {
+  width: min(500px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gift-letter-wrap[hidden],
+.start-card[hidden],
+.envelope-stage[hidden],
+.letter-opened[hidden] {
+  display: none !important;
+}
+
+.envelope-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+  animation: fadeSlideIn 0.75s ease;
+}
+
+.mail-pill {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.20em;
+  color: var(--accent);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 102, 138, 0.32);
+  background: rgba(255, 77, 109, 0.10);
+}
+
+.envelope-box {
+  position: relative;
+  width: min(350px, 86vw);
+  height: 215px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(36, 12, 22, 0.96), rgba(14, 7, 14, 0.98));
+  border: 1px solid rgba(255, 198, 134, 0.32);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.78),
+    0 0 42px rgba(255, 77, 109, 0.18);
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.envelope-box:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: rgba(255, 214, 150, 0.65);
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.82),
+    0 0 56px rgba(255, 77, 109, 0.32);
+}
+
+.envelope-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 108px;
+  background: linear-gradient(180deg, rgba(64, 18, 34, 0.72), rgba(24, 10, 18, 0.15));
+  clip-path: polygon(0 0, 100% 0, 50% 92%);
+  border-bottom: 1px solid rgba(255, 210, 148, 0.22);
+  pointer-events: none;
+}
+
+.envelope-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 22px;
+}
+
+.envelope-seal {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff4d6d, #7f102c);
+  border: 2px solid rgba(254, 240, 138, 0.62);
+  box-shadow: 0 6px 24px rgba(225, 29, 72, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  animation: sealPulse 2.6s ease-in-out infinite;
+}
+
+@keyframes sealPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 6px 22px rgba(225, 29, 72, 0.45); }
+  50% { transform: scale(1.07); box-shadow: 0 6px 32px rgba(255, 105, 140, 0.72); }
+}
+
+.envelope-to-label {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  color: rgba(254, 224, 166, 0.72);
+}
+
+.envelope-recipient {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 28px;
+  color: #fff6fa;
+  text-shadow: 0 2px 16px rgba(255, 77, 109, 0.32);
+}
+
+.envelope-from {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: rgba(255, 220, 232, 0.55);
+  min-height: 14px;
+}
+
+/* Opened Letter Card */
+.letter-opened {
+  width: min(490px, 92vw);
+  padding: 26px 28px;
+  border-radius: 22px;
+  background: linear-gradient(165deg, rgba(24, 12, 20, 0.94), rgba(10, 8, 15, 0.96));
+  border: 1px solid rgba(255, 204, 144, 0.28);
+  box-shadow:
+    0 26px 76px rgba(0, 0, 0, 0.85),
+    0 0 48px rgba(255, 77, 109, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+  animation: letterUnfold 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes letterUnfold {
+  from { opacity: 0; transform: translateY(20px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.letter-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.letter-logo {
+  border-radius: 50%;
+  border: 1px solid rgba(255, 198, 134, 0.35);
+}
+
+.letter-kicker {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+
+.letter-to {
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 600;
+  color: #fff6fa;
+}
+
+.letter-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 120, 152, 0.42), rgba(255, 224, 166, 0.16), transparent);
+}
+
+.letter-message {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(19px, 2.2vw, 24px);
+  line-height: 1.58;
+  color: rgba(255, 246, 250, 0.94);
+  white-space: pre-wrap;
+}
+
+.letter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.letter-sign {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(255, 214, 228, 0.65);
+}
+
+.letter-cta {
+  margin-top: 0;
+  padding: 11px 22px;
+  font-size: 12px;
+}
+
 .start-eyebrow {
   font-family: var(--mono);
   font-size: 11px;

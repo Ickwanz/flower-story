@@ -220,9 +220,14 @@ function startBouquetSlowReveal() {
   renderFinaleWhisper(0);
 }
 
-// Click-to-Begin Opening Curtain
+// Click-to-Begin Opening Curtain (Direct Visit OR Gift Letter Flow!)
 const startOverlay = document.getElementById('startOverlay');
-document.getElementById('btnStartStory').addEventListener('click', async () => {
+const directStartCard = document.getElementById('directStartCard');
+const giftLetterWrap = document.getElementById('giftLetterWrap');
+const envelopeStage = document.getElementById('envelopeStage');
+const letterOpened = document.getElementById('letterOpened');
+
+async function launchStoryAndMusic() {
   if (state.started) return;
   state.started = true;
   startOverlay.classList.add('hidden');
@@ -230,6 +235,54 @@ document.getElementById('btnStartStory').addEventListener('click', async () => {
   const ok = await audio.start(true);
   syncAudioUI(ok);
   goToChapter(0);
+}
+
+function openGiftEnvelopeView() {
+  envelopeStage.hidden = true;
+  letterOpened.hidden = false;
+  // Gentle chime when opening the sealed letter!
+  audio._initChimeCtx();
+  audio.enabled = true;
+  audio.playBloomChime(0.62);
+  audio.enabled = false;
+}
+
+function configureOpeningMode(forceGiftPreview = false) {
+  const hasGift = forceGiftPreview || Boolean(giftTo || giftMsg);
+  if (hasGift) {
+    directStartCard.hidden = true;
+    giftLetterWrap.hidden = false;
+    envelopeStage.hidden = false;
+    letterOpened.hidden = true;
+
+    const recipient = giftTo || 'Someone Special';
+    const sender = giftFrom ? `From: ${giftFrom}` : '';
+    const message =
+      giftMsg ||
+      'Di antara semua hari yang pernah aku lewati, bertemu dan berjalan pelan-pelan bersamamu tetap jadi hal terindah. Buka cerita kecil ini ya 🤍';
+
+    document.getElementById('envRecipient').textContent = recipient;
+    document.getElementById('envFrom').textContent = sender;
+    document.getElementById('letterToName').textContent = `For ${recipient}`;
+    document.getElementById('letterMessageBody').textContent = message;
+    document.getElementById('letterFromSign').textContent = giftFrom
+      ? `— ${giftFrom} ♡`
+      : '— always yours ♡';
+  } else {
+    directStartCard.hidden = false;
+    giftLetterWrap.hidden = true;
+  }
+}
+
+document.getElementById('btnStartStory').addEventListener('click', launchStoryAndMusic);
+document.getElementById('btnStartFromGift').addEventListener('click', launchStoryAndMusic);
+document.getElementById('btnOpenEnvelope').addEventListener('click', openGiftEnvelopeView);
+document.getElementById('btnOpenEnvelopeCta').addEventListener('click', openGiftEnvelopeView);
+document.getElementById('btnOpenEnvelope').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    openGiftEnvelopeView();
+  }
 });
 
 // Single Gated Next Button
@@ -318,20 +371,25 @@ function buildThemeSwatches() {
 }
 
 // ============================================================================
-// GIFT DEDICATION / URL PARAMS
+// GIFT DEDICATION / URL PARAMS (?to=...&from=...&msg=...&theme=...)
 // ============================================================================
 let giftTo = params.get('to') || '';
+let giftFrom = params.get('from') || '';
 let giftMsg = params.get('msg') || '';
 
 function renderDedication() {
   const toEl = document.getElementById('dedicationTo');
   const sig = document.getElementById('codeSignature');
+  const signEl = document.querySelector('.whisper-sign');
   if (giftTo) {
     toEl.innerHTML = `For <strong>${escapeText(giftTo)}</strong>`;
     sig.textContent = `for ${giftTo.toLowerCase()} // merry_christmas.py`;
   } else {
     toEl.innerHTML = '';
     sig.textContent = 'flower.ascii — parametric_bouquet.py';
+  }
+  if (signEl) {
+    signEl.textContent = giftFrom ? `— ${giftFrom} ♡` : '— always yours ♡';
   }
   lyrics.setCustomMessage(giftMsg);
 }
@@ -603,10 +661,12 @@ document.getElementById('btnRestoreUI').addEventListener('click', () => setCinem
 // Gift Modal
 const giftModal = document.getElementById('giftModal');
 const inputTo = document.getElementById('inputTo');
+const inputFrom = document.getElementById('inputFrom');
 const inputMsg = document.getElementById('inputMsg');
 
 function openGiftModal() {
   inputTo.value = giftTo;
+  inputFrom.value = giftFrom;
   inputMsg.value = giftMsg;
   giftModal.classList.add('open');
   giftModal.setAttribute('aria-hidden', 'false');
@@ -622,6 +682,8 @@ function buildShareURL() {
   url.searchParams.set('theme', currentTheme.id);
   if (inputTo.value.trim()) url.searchParams.set('to', inputTo.value.trim());
   else url.searchParams.delete('to');
+  if (inputFrom.value.trim()) url.searchParams.set('from', inputFrom.value.trim());
+  else url.searchParams.delete('from');
   if (inputMsg.value.trim()) url.searchParams.set('msg', inputMsg.value.trim());
   else url.searchParams.delete('msg');
   return url.toString();
@@ -633,24 +695,44 @@ giftModal.addEventListener('click', (e) => {
   if (e.target === giftModal) closeGiftModal();
 });
 
-document.getElementById('btnApplyGift').addEventListener('click', () => {
+document.getElementById('btnPreviewGift').addEventListener('click', () => {
   giftTo = inputTo.value.trim();
+  giftFrom = inputFrom.value.trim();
   giftMsg = inputMsg.value.trim();
   renderDedication();
   window.history.replaceState({}, '', buildShareURL());
   closeGiftModal();
-  showToast('💐 Ucapan dipasang!');
+
+  // Reset cleanly back to the sealed "For You" Envelope so the sender can preview exactly what their partner sees!
+  audio.stop();
+  syncAudioUI(false);
+  state.started = false;
+  document.body.classList.remove('mode-story', 'mode-bouquet');
+  document.body.classList.add('mode-intro');
+  configureOpeningMode(true);
+  startOverlay.classList.remove('hidden');
+});
+
+document.getElementById('btnApplyGift').addEventListener('click', () => {
+  giftTo = inputTo.value.trim();
+  giftFrom = inputFrom.value.trim();
+  giftMsg = inputMsg.value.trim();
+  renderDedication();
+  window.history.replaceState({}, '', buildShareURL());
+  closeGiftModal();
+  showToast('✉ Ucapan gift tersimpan!');
 });
 
 document.getElementById('btnCopyShare').addEventListener('click', async () => {
   giftTo = inputTo.value.trim();
+  giftFrom = inputFrom.value.trim();
   giftMsg = inputMsg.value.trim();
   renderDedication();
   const shareUrl = buildShareURL();
   window.history.replaceState({}, '', shareUrl);
   try {
     await navigator.clipboard.writeText(shareUrl);
-    showToast('🔗 Link cerita berhasil disalin!');
+    showToast('🔗 Link Gift "For You" berhasil disalin!');
   } catch {
     showToast('Salin URL dari address bar browser kamu 🔗');
   }
@@ -692,6 +774,7 @@ window.addEventListener('resize', handleResize);
 // ============================================================================
 buildThemeSwatches();
 renderDedication();
+configureOpeningMode(false);
 applyTheme(currentTheme.id, true);
 syncLayoutCameraOffset(true);
 handleResize();
