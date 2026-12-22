@@ -34,13 +34,13 @@ let currentTheme = THEMES[initialThemeId];
 let currentCharset = CHARSETS.classic;
 let currentRes = RESOLUTIONS.fine;
 
-// Calm, deeply touching romantic whispers during the Luxury Red Flower Finale
+// Deeply meaningful, calm, neat romantic whispers displayed cleanly on the RIGHT side in Finale
 const FINALE_WHISPERS = [
-  'Di antara ramainya dunia, bersamamu selalu terasa paling tenang.',
-  'Bunga merah ini mungkin cuma susunan kode… tapi perasaanku ke kamu selalu nyata.',
-  'Terima kasih sudah mau belajar mencintai dan dicintai bareng aku, pelan-pelan.',
-  'Kita nggak perlu buru-buru—cukup genggam tanganku, kita jalani prosesnya sama-sama.',
-  'Merry Christmas, sayang. Terima kasih sudah tetap di sini, bersamaku hari ini. ♡',
+  'Di antara ramainya dunia yang selalu terburu-buru, bersamamu adalah satu-satunya tempat yang terasa tenang untuk pulang.',
+  'Kita memang sama-sama baru belajar mencintai, tapi justru karena dimulai dari nol bareng kamu, semuanya terasa jauh lebih berarti.',
+  'Bunga merah ini mungkin cuma susunan kode di layar… tapi rasa syukurku karena memilikimu selalu nyata, setiap hari.',
+  'Kalau suatu hari langkah kita terasa berat, ingat saja: kita nggak harus sempurna, cukup tetap saling menggenggam dan jalani prosesnya.',
+  'Merry Christmas, sayang. Terima kasih sudah memilih bertahan, dan tetap di sini bersamaku sampai hari ini. ♡',
 ];
 
 const state = {
@@ -69,10 +69,10 @@ const state = {
   camPitchTarget: 0.22,
   camDist: 15.2,
   camDistTarget: 12.0,
-  camTargetX: -1.30,
-  camTargetXDesired: -1.30,
-  camTargetY: -0.52,
-  camTargetYDesired: -0.52,
+  camTargetX: 0.0,
+  camTargetXDesired: 0.0,
+  camTargetY: -0.34,
+  camTargetYDesired: -0.34,
 
   // Butterflies appear 1-by-1 up to 5 butterflies!
   butterflyCount: 0.0,
@@ -352,9 +352,9 @@ function getBaseCameraDist() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const aspect = w / Math.max(1, h);
-  if (w >= 960) return 12.1;
-  if (aspect < 0.85) return 14.6;
-  return 13.0;
+  if (w >= 960) return 11.5;
+  if (aspect < 0.85) return 14.4;
+  return 12.6;
 }
 
 function syncLayoutCameraOffset(resetDist = false) {
@@ -368,9 +368,10 @@ function syncLayoutCameraOffset(resetDist = false) {
 
   const macroT = Math.max(0, Math.min(1, (8.6 - state.camDistTarget) / 5.0));
 
-  // Align bouquet precisely on the 63% axis, slightly lifted above the calm romantic whisper line!
-  let baseX = w >= 860 ? -1.30 : -0.20;
-  let baseY = w >= 860 ? -0.62 : -0.45;
+  // Symmetrical 3-column Finale composition:
+  // Left = Song Lyrics | Center (X=0) = FULL 3D Red Bouquet | Right = Small Deep Romantic Note!
+  let baseX = 0.0;
+  let baseY = w >= 860 ? -0.36 : -0.32;
 
   if (codeOpen) baseY -= 0.72;
   else if (drawerOpen) baseY -= 0.34;
