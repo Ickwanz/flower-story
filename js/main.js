@@ -1,9 +1,10 @@
 /**
  * Main Application Controller
- * - Slow, cool, romantic 8.5s cinematic particle intro + gentle camera reveal
- * - Left-side word-by-word romantic lyrics ("Merry Christmas, I Miss You")
- * - Full unobstructed 3D ASCII bouquet framing on desktop & mobile
- * - Built-in D-Major romantic felt-piano & winter strings + optional custom MP3
+ * Orchestrates:
+ *   1. Click-to-Begin Opening Screen (starts real MP3 "Merry Christmas, I Miss You")
+ *   2. Left-Side Synced Word-by-Word Song Lyrics (tied to audio.getCurrentTime())
+ *   3. 5-Chapter Interactive ASCII Love Story -> Seamless Morph into Full 3D ASCII Flower Bouquet!
+ *   4. Full Bouquet Interactivity (360° orbit, macro zoom, click bloom ripple, themes, butterflies, gift card)
  */
 
 import { THEMES, CHARSETS, RESOLUTIONS } from './themes.js';
@@ -12,9 +13,12 @@ import { AsciiBouquetRenderer } from './renderer.js';
 import { FloralAudio } from './audio.js';
 import { CodeStream } from './codeStream.js';
 import { RomanticLyrics } from './lyrics.js';
+import { StoryCanvasRenderer, STORY_CHAPTERS } from './storyCanvas.js';
 
-const canvas = document.getElementById('stage');
-const renderer = new AsciiBouquetRenderer(canvas);
+const bouquetCanvas = document.getElementById('stage');
+const storyCanvas = document.getElementById('storyCanvas');
+const renderer = new AsciiBouquetRenderer(bouquetCanvas);
+const storyRenderer = new StoryCanvasRenderer(storyCanvas);
 const audio = new FloralAudio();
 const codeStream = new CodeStream(document.getElementById('codeBody'));
 const lyrics = new RomanticLyrics(
@@ -23,38 +27,43 @@ const lyrics = new RomanticLyrics(
   document.getElementById('lyricsProgress')
 );
 
-// Read optional URL gift parameters (?to=...&msg=...&theme=...)
+// URL gift parameters (?to=...&msg=...&theme=...)
 const params = new URLSearchParams(window.location.search);
 const initialThemeId = THEMES[params.get('theme')] ? params.get('theme') : 'blush';
 let currentTheme = THEMES[initialThemeId];
 let currentCharset = CHARSETS.classic;
 let currentRes = RESOLUTIONS.fine;
 
-// Interactive Scene State
+// Story & Bouquet Master State
 const state = {
+  started: false,
+  chapterIdx: 0, // 0..4 = Story chapters, 5 = 3D Interactive Bouquet Finale!
+  sceneTime: 0,
+  chapterFade: 0,
+  autoAdvance: true, // Auto-flows with the song unless user manually steps
+
   time: 0,
-  // Slow, dreamy, cool romantic assembly (~8.5 seconds!)
   assembly: 0.0,
-  assemblySpeed: 0.118,
+  assemblySpeed: 0.118, // Slow ~8.5s romantic particle bloom when Chapter 6 begins!
   introActive: true,
   disperse: 0.0,
   disperseTarget: 0.0,
-  bloom: -0.22, // Starts gently budded, unfurls smoothly during the slow intro!
+  bloom: -0.22,
   bloomTarget: 0.16,
   wind: 1.0,
   autoOrbit: true,
 
-  // Camera spherical orbit (starts wider & angled for cool cinematic entrance!)
+  // Camera spherical orbit
   camYaw: -0.78,
   camYawTarget: -0.08,
   camPitch: 0.06,
   camPitchTarget: 0.20,
   camDist: 14.8,
   camDistTarget: 11.4,
-  camTargetX: -0.95,
-  camTargetXDesired: -0.95,
-  camTargetY: -0.28,
-  camTargetYDesired: -0.28,
+  camTargetX: -1.05,
+  camTargetXDesired: -1.05,
+  camTargetY: -0.34,
+  camTargetYDesired: -0.34,
 
   // Butterflies
   butterflyCount: 2,
@@ -67,52 +76,142 @@ const state = {
   pulseNDC: [0, 0],
   pulseAge: 99.0,
 
-  // Theme colors
   sparkleColor: currentTheme.sparkleA,
   bgGlowColor: currentTheme.paperLight,
   pointCount: 0,
 };
 
 // ============================================================================
-// AUDIO UI SYNC & AUTO-UNLOCK ON FIRST INTERACTION
+// STORY CHAPTER MANAGEMENT
+// ============================================================================
+const storyTagEl = document.getElementById('storyTag');
+const storyTextEl = document.getElementById('storyText');
+const chapterDotsEl = document.getElementById('chapterDots');
+
+function buildChapterDots() {
+  chapterDotsEl.innerHTML = '';
+  STORY_CHAPTERS.forEach((ch, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'chapter-dot' + (idx === 0 ? ' active' : '');
+    btn.textContent = idx === 5 ? '🌸' : `0${idx + 1}`;
+    btn.title = ch.title;
+    btn.addEventListener('click', () => {
+      state.autoAdvance = false;
+      goToChapter(idx, true);
+    });
+    chapterDotsEl.appendChild(btn);
+  });
+}
+
+function goToChapter(idx, manual = false) {
+  const clamped = Math.max(0, Math.min(STORY_CHAPTERS.length - 1, idx));
+  const prevIdx = state.chapterIdx;
+  state.chapterIdx = clamped;
+  state.sceneTime = 0;
+  state.chapterFade = 0;
+
+  const ch = STORY_CHAPTERS[clamped];
+  storyTagEl.textContent = ch.tag;
+  storyTextEl.textContent = ch.caption;
+
+  document.querySelectorAll('.chapter-dot').forEach((el, i) => {
+    el.classList.toggle('active', i === clamped);
+  });
+
+  if (clamped === 5) {
+    // FINALE: Reveal the Full Interactive 3D ASCII Flower Bouquet with slow romantic bloom!
+    document.body.classList.remove('mode-intro', 'mode-story');
+    document.body.classList.add('mode-bouquet');
+
+    if (prevIdx !== 5 || manual) {
+      startBouquetSlowReveal();
+    }
+  } else {
+    document.body.classList.remove('mode-intro', 'mode-bouquet');
+    document.body.classList.add('mode-story');
+  }
+}
+
+function startBouquetSlowReveal() {
+  state.assembly = 0.0;
+  state.introActive = true;
+  state.disperseTarget = 0.0;
+  state.bloom = -0.24;
+  state.camYaw = -0.78;
+  state.camYawTarget = -0.08;
+  state.camPitch = 0.06;
+  state.camPitchTarget = 0.20;
+  const dist = getBaseCameraDist();
+  state.camDist = dist + 3.4;
+  state.camDistTarget = dist;
+  syncLayoutCameraOffset(false);
+  state.camTargetX = state.camTargetXDesired;
+  state.camTargetY = state.camTargetYDesired;
+}
+
+// Click-to-Begin Opening Curtain
+const startOverlay = document.getElementById('startOverlay');
+document.getElementById('btnStartStory').addEventListener('click', async () => {
+  if (state.started) return;
+  state.started = true;
+  startOverlay.classList.add('hidden');
+
+  const ok = await audio.start(true);
+  syncAudioUI(ok);
+
+  state.autoAdvance = true;
+  goToChapter(0, false);
+});
+
+document.getElementById('btnPrevChapter').addEventListener('click', () => {
+  state.autoAdvance = false;
+  goToChapter(state.chapterIdx - 1, true);
+});
+
+document.getElementById('btnNextChapter').addEventListener('click', () => {
+  state.autoAdvance = false;
+  goToChapter(state.chapterIdx + 1, true);
+});
+
+document.getElementById('btnSkipToFlower').addEventListener('click', () => {
+  state.autoAdvance = false;
+  goToChapter(5, true);
+});
+
+document.getElementById('btnReplayStory').addEventListener('click', () => {
+  state.autoAdvance = true;
+  audio.resetSong();
+  if (!audio.isPlaying()) {
+    audio.start(true).then((ok) => syncAudioUI(ok));
+  }
+  lyrics.reset();
+  goToChapter(0, false);
+  showToast('↺ Memutar ulang cerita dari awal');
+});
+
+// ============================================================================
+// AUDIO UI SYNC
 // ============================================================================
 const btnAudio = document.getElementById('btnAudio');
 const audioStatus = document.getElementById('audioStatus');
-let audioUnlockedOnce = false;
 
 function syncAudioUI(playing) {
   btnAudio.classList.toggle('playing', playing);
   if (audioStatus) {
-    audioStatus.textContent = playing
-      ? audio.usingCustomMp3
-        ? '• Playing MP3'
-        : '• Playing'
-      : '• Tap to play';
-  }
-}
-
-async function ensureMusicStartsOnGesture() {
-  if (audioUnlockedOnce) return;
-  audioUnlockedOnce = true;
-  if (!audio.enabled) {
-    const ok = await audio.start();
-    syncAudioUI(ok);
+    audioStatus.textContent = playing ? '• Playing' : '• Paused';
   }
 }
 
 btnAudio.addEventListener('click', async (e) => {
   e.stopPropagation();
-  audioUnlockedOnce = true;
   const on = await audio.toggle();
   syncAudioUI(on);
   showToast(on ? '🎵 Merry Christmas, I Miss You' : '🔇 Musik dijeda');
 });
 
-// Upload user's own MP3 file directly
 document.getElementById('mp3Input').addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
-  audioUnlockedOnce = true;
   audio.loadUserMp3File(file);
   syncAudioUI(true);
   showToast(`🎵 Memutar: ${file.name}`);
@@ -137,9 +236,7 @@ function applyTheme(themeId, silent = false) {
     el.classList.toggle('active', el.dataset.theme === theme.id);
   });
 
-  if (!silent) {
-    showToast(`Tema: ${theme.name}`);
-  }
+  if (!silent) showToast(`Tema: ${theme.name}`);
 }
 
 function buildThemeSwatches() {
@@ -153,7 +250,6 @@ function buildThemeSwatches() {
     btn.style.background = t.dot;
     btn.style.setProperty('--swatch-color', t.dot);
     btn.addEventListener('click', () => {
-      ensureMusicStartsOnGesture();
       applyTheme(t.id);
       audio.playBloomChime(0.6);
     });
@@ -184,9 +280,6 @@ function escapeText(str) {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// ============================================================================
-// TOAST HELPER
-// ============================================================================
 let toastTimer = null;
 function showToast(text) {
   const el = document.getElementById('toast');
@@ -204,8 +297,8 @@ function getBaseCameraDist() {
   const h = window.innerHeight;
   const aspect = w / Math.max(1, h);
   if (w >= 960) return 11.4;
-  if (aspect < 0.85) return 14.2; // Tall portrait mobile
-  return 12.6; // Square / medium window
+  if (aspect < 0.85) return 14.2;
+  return 12.6;
 }
 
 function syncLayoutCameraOffset(resetDist = false) {
@@ -219,21 +312,18 @@ function syncLayoutCameraOffset(resetDist = false) {
 
   const macroT = Math.max(0, Math.min(1, (8.6 - state.camDistTarget) / 5.0));
 
-  // On desktop (>= 820px): place bouquet cleanly in right-center so left romantic lyrics NEVER overlap the flowers!
-  // On narrower screens: keep bouquet cleanly lower-right/centered below the compact top-left lyrics!
   let baseX = w >= 860 ? -1.05 : -0.35;
   let baseY = w >= 860 ? -0.34 : -0.22;
 
   if (codeOpen) baseY -= 0.72;
   else if (drawerOpen) baseY -= 0.32;
 
-  // When zooming macro into the lilies & roses, smoothly center onto the flower crown!
   state.camTargetXDesired = baseX * (1.0 - macroT);
   state.camTargetYDesired = baseY + macroT * (1.52 - baseY);
 }
 
 // ============================================================================
-// POINTER / TOUCH ORBIT, ZOOM, HOVER & CLICK-TO-BLOOM
+// POINTER / TOUCH ORBIT, ZOOM, HOVER & CLICK-TO-BLOOM (ACTIVE IN FINALE)
 // ============================================================================
 let isDragging = false;
 let lastPointerPos = { x: 0, y: 0 };
@@ -250,14 +340,14 @@ function dismissHint() {
 }
 
 function clientToNDC(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
+  const rect = bouquetCanvas.getBoundingClientRect();
   const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
   const ny = -(((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
   return [nx, ny];
 }
 
 function triggerFlowerTap(clientX, clientY) {
-  ensureMusicStartsOnGesture();
+  if (state.chapterIdx !== 5) return;
   const [nx, ny] = clientToNDC(clientX, clientY);
   state.pulseNDC = [nx, ny];
   state.pulseAge = 0.0;
@@ -270,10 +360,10 @@ function triggerFlowerTap(clientX, clientY) {
   dismissHint();
 }
 
-canvas.addEventListener('pointerdown', (e) => {
-  ensureMusicStartsOnGesture();
+bouquetCanvas.addEventListener('pointerdown', (e) => {
+  if (state.chapterIdx !== 5) return;
   state.introActive = false;
-  canvas.setPointerCapture(e.pointerId);
+  bouquetCanvas.setPointerCapture(e.pointerId);
   activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
   if (activeTouches.size === 1) {
@@ -287,7 +377,8 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 
-canvas.addEventListener('pointermove', (e) => {
+bouquetCanvas.addEventListener('pointermove', (e) => {
+  if (state.chapterIdx !== 5) return;
   const [nx, ny] = clientToNDC(e.clientX, e.clientY);
   state.pointerNDC = [nx, ny];
   state.pointerActive = true;
@@ -323,29 +414,24 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 function handlePointerUp(e) {
-  if (activeTouches.has(e.pointerId)) {
-    activeTouches.delete(e.pointerId);
-  }
-  if (activeTouches.size < 2) {
-    lastPinchDist = 0;
-  }
+  if (activeTouches.has(e.pointerId)) activeTouches.delete(e.pointerId);
+  if (activeTouches.size < 2) lastPinchDist = 0;
   if (isDragging && activeTouches.size === 0) {
     isDragging = false;
-    if (dragDistance < 8) {
-      triggerFlowerTap(e.clientX, e.clientY);
-    }
+    if (dragDistance < 8) triggerFlowerTap(e.clientX, e.clientY);
   }
 }
 
-canvas.addEventListener('pointerup', handlePointerUp);
-canvas.addEventListener('pointercancel', handlePointerUp);
-canvas.addEventListener('pointerleave', () => {
+bouquetCanvas.addEventListener('pointerup', handlePointerUp);
+bouquetCanvas.addEventListener('pointercancel', handlePointerUp);
+bouquetCanvas.addEventListener('pointerleave', () => {
   state.pointerActive = false;
 });
 
-canvas.addEventListener(
+bouquetCanvas.addEventListener(
   'wheel',
   (e) => {
+    if (state.chapterIdx !== 5) return;
     e.preventDefault();
     state.introActive = false;
     const factor = e.deltaY * 0.0048;
@@ -356,37 +442,22 @@ canvas.addEventListener(
   { passive: false }
 );
 
-canvas.addEventListener('dblclick', () => {
-  summonButterfly();
+bouquetCanvas.addEventListener('dblclick', () => {
+  if (state.chapterIdx === 5) summonButterfly();
 });
 
 // ============================================================================
-// UI CONTROLS WIRING
+// BOUQUET CONTROLS
 // ============================================================================
-function replayAssembly() {
-  ensureMusicStartsOnGesture();
-  state.assembly = 0.0;
-  state.introActive = true;
-  state.disperseTarget = 0.0;
-  state.bloom = -0.24;
-  state.camYaw = -0.78;
-  state.camYawTarget = -0.08;
-  state.camPitch = 0.06;
-  state.camPitchTarget = 0.20;
-  state.camDist = getBaseCameraDist() + 3.4;
-  state.camDistTarget = getBaseCameraDist();
-  syncLayoutCameraOffset(false);
-
+function replayBouquetBloom() {
+  startBouquetSlowReveal();
   document.getElementById('btnDisperse').classList.remove('active');
   codeStream.reset();
-  lyrics.reset();
-  audio.resetSong();
   audio.playDisperse(false);
-  showToast('✨ Memutar ulang intro romantis...');
+  showToast('✨ Mekar ulang buket bunga...');
 }
 
 function toggleDisperse() {
-  ensureMusicStartsOnGesture();
   state.disperseTarget = state.disperseTarget > 0.5 ? 0.0 : 1.0;
   const active = state.disperseTarget > 0.5;
   document.getElementById('btnDisperse').classList.toggle('active', active);
@@ -395,14 +466,13 @@ function toggleDisperse() {
 }
 
 function summonButterfly() {
-  ensureMusicStartsOnGesture();
   state.butterflyCount = state.butterflyCount >= 5 ? 1 : state.butterflyCount + 1;
   document.getElementById('bfCount').textContent = String(state.butterflyCount);
   audio.playButterflyFlutter();
   showToast(`🦋 ${state.butterflyCount} Kupu-kupu terbang`);
 }
 
-document.getElementById('btnReplay').addEventListener('click', replayAssembly);
+document.getElementById('btnReplay').addEventListener('click', replayBouquetBloom);
 document.getElementById('btnDisperse').addEventListener('click', toggleDisperse);
 document.getElementById('btnButterfly').addEventListener('click', summonButterfly);
 
@@ -418,8 +488,7 @@ document.getElementById('btnOrbit').addEventListener('click', (e) => {
   e.currentTarget.classList.toggle('active', state.autoOrbit);
 });
 
-const bloomSlider = document.getElementById('bloomSlider');
-bloomSlider.addEventListener('input', (e) => {
+document.getElementById('bloomSlider').addEventListener('input', (e) => {
   state.bloomTarget = parseFloat(e.target.value);
 });
 
@@ -453,10 +522,10 @@ document.getElementById('btnCodeToggle').addEventListener('click', (e) => {
 });
 
 document.getElementById('btnSnapshot').addEventListener('click', () => {
-  const url = renderer.captureDataURL();
+  const url = state.chapterIdx === 5 ? renderer.captureDataURL() : storyCanvas.toDataURL('image/png');
   const a = document.createElement('a');
   a.href = url;
-  a.download = `merry-christmas-bouquet-${currentTheme.id}.png`;
+  a.download = `merry-christmas-story-${state.chapterIdx + 1}.png`;
   a.click();
   showToast('📸 Gambar PNG tersimpan!');
 });
@@ -468,7 +537,7 @@ function setCinemaMode(on) {
 document.getElementById('btnCinema').addEventListener('click', () => setCinemaMode(true));
 document.getElementById('btnRestoreUI').addEventListener('click', () => setCinemaMode(false));
 
-// Gift Note Modal
+// Gift Modal
 const giftModal = document.getElementById('giftModal');
 const inputTo = document.getElementById('inputTo');
 const inputMsg = document.getElementById('inputMsg');
@@ -507,7 +576,7 @@ document.getElementById('btnApplyGift').addEventListener('click', () => {
   renderDedication();
   window.history.replaceState({}, '', buildShareURL());
   closeGiftModal();
-  showToast('💐 Ucapan romantis dipasang!');
+  showToast('💐 Ucapan dipasang!');
 });
 
 document.getElementById('btnCopyShare').addEventListener('click', async () => {
@@ -518,50 +587,55 @@ document.getElementById('btnCopyShare').addEventListener('click', async () => {
   window.history.replaceState({}, '', shareUrl);
   try {
     await navigator.clipboard.writeText(shareUrl);
-    showToast('🔗 Link personal berhasil disalin!');
+    showToast('🔗 Link cerita berhasil disalin!');
   } catch {
     showToast('Salin URL dari address bar browser kamu 🔗');
   }
 });
 
-// Keyboard Shortcuts
+// Keyboard shortcuts
 window.addEventListener('keydown', (e) => {
   if (giftModal.classList.contains('open')) {
     if (e.key === 'Escape') closeGiftModal();
     return;
   }
+  if (!state.started && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    document.getElementById('btnStartStory').click();
+    return;
+  }
   const k = e.key.toLowerCase();
   if (k === 'h') setCinemaMode(!document.body.classList.contains('cinema-mode'));
-  else if (k === 'r') replayAssembly();
-  else if (k === ' ') {
+  else if (k === 'r' && state.chapterIdx === 5) replayBouquetBloom();
+  else if (k === ' ' && state.chapterIdx === 5) {
     e.preventDefault();
     toggleDisperse();
-  } else if (k === 'b') summonButterfly();
+  } else if (k === 'arrowright' && state.started && state.chapterIdx < 5) {
+    state.autoAdvance = false;
+    goToChapter(state.chapterIdx + 1, true);
+  } else if (k === 'arrowleft' && state.started && state.chapterIdx > 0) {
+    state.autoAdvance = false;
+    goToChapter(state.chapterIdx - 1, true);
+  } else if (k === 'b' && state.chapterIdx === 5) summonButterfly();
   else if (k === 'c') document.getElementById('btnCodeToggle').click();
   else if (k === 'm') btnAudio.click();
 });
 
-// Resize Listener
 function handleResize() {
   renderer.resize(window.innerWidth, window.innerHeight);
+  storyRenderer.resize();
   syncLayoutCameraOffset(state.time < 0.2);
 }
 window.addEventListener('resize', handleResize);
 
 // ============================================================================
-// INITIALIZE & START 60FPS CINEMATIC LOOP
+// INITIALIZE & START 60FPS MASTER RENDER LOOP
 // ============================================================================
+buildChapterDots();
 buildThemeSwatches();
 renderDedication();
 applyTheme(currentTheme.id, true);
-
-// Set smooth heroic entrance camera starting points
-const targetDist = getBaseCameraDist();
-state.camDistTarget = targetDist;
-state.camDist = targetDist + 3.4;
-syncLayoutCameraOffset(false);
-state.camTargetX = state.camTargetXDesired;
-state.camTargetY = state.camTargetYDesired;
+syncLayoutCameraOffset(true);
 handleResize();
 
 let lastTime = performance.now();
@@ -569,59 +643,70 @@ let fpsFrames = 0;
 let fpsAccum = 0;
 const statsEl = document.getElementById('pointStats');
 
-setTimeout(() => {
-  dismissHint();
-}, 9000);
-
 function tick(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
-
   state.time += dt;
 
-  // Slow, smooth, romantic particle assembly (0 -> 1 over ~8.5 seconds)
-  if (state.assembly < 1.0) {
-    state.assembly = Math.min(1.0, state.assembly + dt * state.assemblySpeed);
-    if (state.assembly >= 1.0) {
-      state.introActive = false;
+  if (state.started) {
+    state.sceneTime += dt;
+    state.chapterFade = Math.min(1.0, state.chapterFade + dt * 1.15);
+
+    const songT = audio.getCurrentTime();
+    const playing = audio.isPlaying();
+
+    // Update left-side word-by-word lyrics synced to the REAL MP3!
+    lyrics.update(dt, songT, playing);
+
+    // Auto-advance chapters smoothly in sync with the song!
+    if (state.autoAdvance && state.chapterIdx < 5) {
+      const ch = STORY_CHAPTERS[state.chapterIdx];
+      const elapsedForSync = playing ? songT : ch.startTime + state.sceneTime;
+      if (elapsedForSync >= ch.endTime) {
+        goToChapter(state.chapterIdx + 1, false);
+      }
     }
+
+    // Render 2D Interactive ASCII Story Stage (Chapters 1–5 + subtle holding-hands silhouette in Chapter 6)
+    storyRenderer.render(state.chapterIdx, state.sceneTime, state.time, state.chapterFade);
+
+    // Render 3D WebGL ASCII Flower Bouquet when Chapter 6 Finale is active!
+    if (state.chapterIdx === 5) {
+      if (state.assembly < 1.0) {
+        state.assembly = Math.min(1.0, state.assembly + dt * state.assemblySpeed);
+        if (state.assembly >= 1.0) state.introActive = false;
+      }
+
+      const camDamp = state.introActive ? Math.min(1, dt * 1.15) : Math.min(1, dt * 6.8);
+      const bloomDamp = state.introActive ? Math.min(1, dt * 0.55) : Math.min(1, dt * 4.5);
+
+      state.disperse += (state.disperseTarget - state.disperse) * Math.min(1, dt * 3.6);
+      state.bloom += (state.bloomTarget - state.bloom) * bloomDamp;
+      state.butterflyAttract = Math.max(0, state.butterflyAttract - dt * 0.25);
+
+      if (state.pulseAge < 3.0) state.pulseAge += dt;
+
+      if (state.autoOrbit && !isDragging && state.assembly > 0.72) {
+        state.camYawTarget += dt * 0.16;
+      }
+
+      state.camYaw += (state.camYawTarget - state.camYaw) * camDamp;
+      state.camPitch += (state.camPitchTarget - state.camPitch) * camDamp;
+      state.camDist += (state.camDistTarget - state.camDist) * camDamp;
+      state.camTargetX += (state.camTargetXDesired - state.camTargetX) * Math.min(1, dt * 5.5);
+      state.camTargetY += (state.camTargetYDesired - state.camTargetY) * Math.min(1, dt * 5.5);
+
+      renderer.render(state);
+    }
+
+    if (!document.getElementById('codeTerminal').classList.contains('collapsed')) {
+      codeStream.update(dt);
+    }
+  } else {
+    // Gentle falling snow behind the opening click screen!
+    storyRenderer.render(0, 0, state.time, 0.25);
   }
 
-  // Smooth parameter interpolation (slower velvety damping during cinematic intro!)
-  const camDamp = state.introActive ? Math.min(1, dt * 1.15) : Math.min(1, dt * 6.8);
-  const bloomDamp = state.introActive ? Math.min(1, dt * 0.55) : Math.min(1, dt * 4.5);
-
-  state.disperse += (state.disperseTarget - state.disperse) * Math.min(1, dt * 3.6);
-  state.bloom += (state.bloomTarget - state.bloom) * bloomDamp;
-  state.butterflyAttract = Math.max(0, state.butterflyAttract - dt * 0.25);
-
-  if (state.pulseAge < 3.0) {
-    state.pulseAge += dt;
-  }
-
-  // Gentle romantic auto-orbit once intro mostly settles
-  if (state.autoOrbit && !isDragging && state.assembly > 0.72) {
-    state.camYawTarget += dt * 0.16;
-  }
-
-  state.camYaw += (state.camYawTarget - state.camYaw) * camDamp;
-  state.camPitch += (state.camPitchTarget - state.camPitch) * camDamp;
-  state.camDist += (state.camDistTarget - state.camDist) * camDamp;
-  state.camTargetX += (state.camTargetXDesired - state.camTargetX) * Math.min(1, dt * 5.5);
-  state.camTargetY += (state.camTargetYDesired - state.camTargetY) * Math.min(1, dt * 5.5);
-
-  // Render WebGL ASCII scene
-  renderer.render(state);
-
-  // Advance romantic word-by-word lyrics on the left
-  lyrics.update(dt);
-
-  // Advance live code stream only when terminal is visible
-  if (!document.getElementById('codeTerminal').classList.contains('collapsed')) {
-    codeStream.update(dt);
-  }
-
-  // Update FPS stats
   fpsFrames++;
   fpsAccum += dt;
   if (fpsAccum >= 0.5) {

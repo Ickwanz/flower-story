@@ -3,27 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Merry Christmas, I Miss You — Interactive 3D ASCII Flower Bouquet</title>
-  <meta name="description" content="Buket bunga 3D ASCII interaktif dengan lagu romantis Merry Christmas, I Miss You, lirik kata demi kata, efek salju & kupu-kupu Blue Morpho." />
+  <title>Merry Christmas, I Miss You — Our Interactive Story & 3D Bouquet</title>
+  <meta name="description" content="Cerita cinta interaktif bergaya ASCII Art diiringi lagu Merry Christmas, I Miss You — dari pertemuan di keramaian hingga buket bunga 3D interaktif." />
   <meta name="theme-color" content="#000000" />
-  <meta property="og:title" content="Merry Christmas, I Miss You — 3D Flower Bouquet" />
-  <meta property="og:description" content="Putar, zoom, dan sentuh buket bunga 3D interaktif yang mekar perlahan diiringi lagu Merry Christmas, I Miss You." />
+  <meta property="og:title" content="Merry Christmas, I Miss You — Our Story & 3D Flower Bouquet" />
+  <meta property="og:description" content="Buka cerita perjalanan kita dari pertemuan di keramaian hingga buket bunga 3D interaktif." />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
-<body>
-  <!-- Fullscreen Interactive WebGL ASCII Canvas -->
+<body class="mode-intro">
+  <!-- Fullscreen 3D WebGL ASCII Flower Bouquet (Reveals in Finale Chapter 6!) -->
   <canvas id="stage" aria-label="Interactive 3D ASCII Flower Bouquet"></canvas>
+
+  <!-- Fullscreen 2D Interactive ASCII Story Stage (Chapters 1–5 + Finale Holding-Hands Silhouette) -->
+  <canvas id="storyCanvas" aria-hidden="true"></canvas>
+
+  <!-- ========================================================================
+       CLICK-TO-BEGIN ROMANTIC OPENING SCREEN (Unlocks real MP3 + starts Story!)
+       ======================================================================== -->
+  <div class="start-overlay" id="startOverlay">
+    <div class="start-card">
+      <div class="start-eyebrow">✦ A LITTLE STORY ABOUT US ✦</div>
+      <h1 class="start-title">Merry Christmas, <em>I Miss You</em></h1>
+      <p class="start-desc">
+        Dari satu tatapan di tengah keramaian, hari-hari yang selalu sama, satu pesan lewat chat, sampai tangan yang masih saling menggenggam hari ini.
+      </p>
+      <button class="start-btn" id="btnStartStory">
+        <span class="pulse-ring"></span>
+        <span>✨ Buka Cerita Kita</span>
+      </button>
+      <div class="start-note">♪ Klik untuk memutar lagu asli &amp; memulai alur cerita</div>
+    </div>
+  </div>
 
   <!-- Minimal Top Corner HUD -->
   <header class="hud-top">
     <button class="music-pill" id="btnAudio" title="Putar / Jeda Lagu Merry Christmas, I Miss You (M)">
       <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
       <span id="audioLabel">♪ Merry Christmas, I Miss You</span>
-      <span class="track-sub" id="audioStatus">• Tap to play</span>
+      <span class="track-sub" id="audioStatus">• Ready</span>
     </button>
 
     <div class="top-actions">
@@ -52,7 +73,7 @@
     <span>UI</span>
   </button>
 
-  <!-- LEFT-SIDE ROMANTIC WORD-BY-WORD LYRICS STAGE -->
+  <!-- LEFT-SIDE SYNCED SONG LYRICS ("Merry Christmas, I Miss You") -->
   <aside class="lyrics-stage" aria-live="polite">
     <div class="lyrics-tag">Merry Christmas, I Miss You</div>
     <div class="lyrics-to" id="dedicationTo"></div>
@@ -66,7 +87,13 @@
     </div>
   </aside>
 
-  <!-- ULTRA-SLIM BOTTOM EDGE CONTROLS (Bouquet 100% Unobstructed!) -->
+  <!-- RIGHT-CENTER STORY NARRATION CAPTION (Visible cleanly below Chapters 1–5; hides in Finale!) -->
+  <section class="story-caption" id="storyCaption" aria-live="polite">
+    <div class="story-chapter-tag" id="storyTag">BAB 01 • DI TENGAH KERAMAIAN</div>
+    <div class="story-caption-text" id="storyText"></div>
+  </section>
+
+  <!-- ULTRA-SLIM BOTTOM EDGE CONTROLS (NEVER COVERS STORY OR BOUQUET!) -->
   <section class="bottom-edge">
     <!-- Optional Collapsible Code Stream (Closed by default) -->
     <div class="code-terminal collapsed" id="codeTerminal">
@@ -100,17 +127,28 @@
         <option value="retro">Retro</option>
       </select>
 
-      <label class="dock-btn" title="Muat file MP3 sendiri (mis. Merry Christmas, I Miss You.mp3)">
+      <label class="dock-btn" title="Ganti file MP3 sendiri">
         🎵 MP3
         <input type="file" id="mp3Input" accept="audio/*" hidden />
       </label>
     </div>
 
-    <!-- Single Ultra-Slim Floating Bottom Pill -->
-    <div class="mini-pill" role="toolbar" aria-label="Kontrol Cepat Buket">
+    <!-- Story Navigation Pill (Shown during Chapters 1–5) -->
+    <div class="mini-pill story-nav-pill" id="storyNavPill" role="navigation" aria-label="Navigasi Alur Cerita">
+      <button class="dock-btn" id="btnPrevChapter" title="Bab Sebelumnya">←</button>
+      <div class="chapter-dots" id="chapterDots"></div>
+      <button class="dock-btn active" id="btnNextChapter" title="Lanjut ke Bab Berikutnya">Lanjut →</button>
+      <div class="pill-sep"></div>
+      <button class="dock-btn" id="btnSkipToFlower" title="Langsung Lihat Buket Bunga 3D">🌸 Bunga</button>
+    </div>
+
+    <!-- Bouquet Control Pill (Shown in Finale Chapter 6) -->
+    <div class="mini-pill bouquet-pill" id="bouquetPill" role="toolbar" aria-label="Kontrol Cepat Buket">
+      <button class="dock-btn" id="btnReplayStory" title="Putar Ulang Cerita dari Bab 1">↺ Cerita</button>
+      <div class="pill-sep"></div>
       <div class="theme-swatches" id="themeSwatches" aria-label="Tema Warna"></div>
       <div class="pill-sep"></div>
-      <button class="dock-btn" id="btnReplay" title="Ulang Animasi Intro Romantis (R)">✨ Replay</button>
+      <button class="dock-btn" id="btnReplay" title="Ulang Mekar Bunga (R)">✨ Bloom</button>
       <button class="dock-btn" id="btnButterfly" title="Tambah Kupu-Kupu (B)">🦋 <span id="bfCount">2</span></button>
       <button class="dock-btn" id="btnDrawer" title="Pengaturan Lengkap">⚙️ Menu</button>
     </div>
@@ -120,7 +158,7 @@
   <div class="modal-backdrop" id="giftModal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-title">
-        <span>🎄 Kartu Ucapan & Pesan Romantis</span>
+        <span>🎄 Kartu Ucapan &amp; Share Link</span>
         <button class="dock-btn" id="btnCloseModal">✕</button>
       </div>
       <div class="field">
@@ -128,15 +166,12 @@
         <input id="inputTo" type="text" maxlength="48" placeholder="Misal: Untuk Kamu..." />
       </div>
       <div class="field">
-        <label for="inputMsg">Pesan Spesial (ikut muncul kata demi kata di kiri!)</label>
-        <textarea id="inputMsg" maxlength="160" placeholder="Misal: Merry Christmas, aku kangen banget sama kamu..."></textarea>
-      </div>
-      <div class="modal-note">
-        Tips lagu MP3 asli: letakkan file <code>audio/merry-christmas-i-miss-you.mp3</code> di folder project ini sebelum push ke GitHub/Vercel, atau pilih via tombol <b>⚙️ Menu → 🎵 MP3</b>.
+        <label for="inputMsg">Catatan Tambahan (muncul di bagian akhir)</label>
+        <textarea id="inputMsg" maxlength="160" placeholder="Misal: Terima kasih sudah mau jalanin proses ini bareng aku 🤍"></textarea>
       </div>
       <div class="modal-actions">
         <button class="dock-btn" id="btnCopyShare">🔗 Copy Share Link</button>
-        <button class="primary-btn" id="btnApplyGift">Pasang Ucapan</button>
+        <button class="primary-btn" id="btnApplyGift">Simpan</button>
       </div>
     </div>
   </div>

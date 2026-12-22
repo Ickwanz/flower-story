@@ -3,14 +3,15 @@
 Buket bunga 3D interaktif bergaya **ASCII Shader Art** (Stargazer Lilies, Spiral Roses, kertas buket lipat, pita satin, dedaunan, dan kupu-kupu Blue Morpho yang terbang mengelilingi buket) — dirender real-time 60 FPS menggunakan WebGL tanpa library eksternal.
 
 ## Fitur Utama
-- **3D ASCII Point-Cloud Bouquet**: Stargazer lily berbintik dengan benang sari emas, mawar spiral *golden-angle*, pembungkus kertas berlapis, pita satin, daun, baby's breath, salju lembut, dan kupu-kupu Blue Morpho 3D yang mengepakkan sayapnya.
-- **Lagu "Merry Christmas, I Miss You" + Lirik Romantis Kata Demi Kata**:
-  - Aransemen romantis bawaan (Felt Piano, Winter Strings & Celesta di D Major) langsung bisa diputar tanpa file tambahan.
-  - Mendukung file MP3 asli: cukup taruh `audio/merry-christmas-i-miss-you.mp3` di folder project (atau pilih langsung dari menu **⚙️ Menu → 🎵 MP3**).
-  - Teks romantis muncul **kata demi kata** di sisi kiri layar dengan efek blur-to-glow, tanpa menutupi buket bunga.
-- **Animasi Intro Lambat, Sinematik & Romantis (~8.5 detik)**: Partikel bintang menyatu perlahan membentuk buket sembari kelopak mekar lembut.
-- **Tampilan Full Bouquet Tanpa Gangguan Bar**: Kontrol diringkas menjadi 1 pil tipis di bawah agar seluruh buket (dari bunga lily teratas hingga pita satin bawah) terlihat utuh dan lega.
-- **Interaksi Penuh**: Putar 360°, macro zoom, klik bunga untuk *Bloom Ripple*, 5 tema warna, tambah kupu-kupu, kartu ucapan & share link (`?to=...&msg=...&theme=...`), live code terminal opsional, serta simpan PNG.
+- **Layar Pembuka Interaktif ("Buka Cerita Kita")**: Langsung memutar lagu asli **Merry Christmas, I Miss You** (`audio/merry-christmas-i-miss-you.mp3`) sambil memulai alur cerita 6 babak.
+- **Lirik Lagu Sinkron Kata Demi Kata di Sisi Kiri**: Lirik lagu *Merry Christmas, I Miss You* tampil lembut kata demi kata dengan efek *blur-to-glow* mengikuti waktu lagu secara presisi.
+- **5 Babak Cerita Cinta ASCII Art + Finale Buket Bunga 3D**:
+  1. **Bab 01 — Di Tengah Keramaian**: Cowo & cewe saling bertatapan di antara keramaian orang.
+  2. **Bab 02 — Hari yang Selalu Sama**: Konstelasi kalender mingguan (`SEN–MIN`) menyoroti hari-hari tertentu saat selalu bertemu.
+  3. **Bab 03 — Lewat Satu Chat**: Animasi *direct message* nembak lewat chat, diterima, dan ledakan hati ASCII.
+  4. **Bab 04 — Plot Twist**: Sama-sama pertama kali pacaran, perasaan campur aduk, lalu tenang dalam proses bersama.
+  5. **Bab 05 — Masih Bersama Sekarang**: Cowo & cewe berpegangan tangan dengan cahaya hangat & partikel naik ke langit.
+  6. **Finale — Buket Bunga 3D ASCII Interaktif**: Stargazer Lilies, 14 Mawar Spiral, kertas buket lipat, pita satin, kupu-kupu Blue Morpho, dan siluet kecil *"still together ♡"* di pojok kiri bawah — bisa diputar 360°, zoom makro, klik untuk mekar, ganti 5 tema warna, dan bagikan via link.
 
 ## Menjalankan Secara Lokal (XAMPP)
 1. Pastikan folder ini berada di `C:\xampp\htdocs\flower`.
