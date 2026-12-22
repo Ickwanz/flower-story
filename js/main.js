@@ -1,10 +1,10 @@
 /**
  * Main Application Controller
- * Orchestrates:
- *   1. Click-to-Begin Opening Screen (starts real MP3 "Merry Christmas, I Miss You")
- *   2. Left-Side Synced Word-by-Word Song Lyrics (tied to audio.getCurrentTime())
- *   3. 5-Chapter Interactive ASCII Love Story -> Seamless Morph into Full 3D ASCII Flower Bouquet!
- *   4. Full Bouquet Interactivity (360° orbit, macro zoom, click bloom ripple, themes, butterflies, gift card)
+ * - Opening Click Screen -> Plays real MP3 "Merry Christmas, I Miss You"
+ * - Left Column: Word-by-word lyrics synced to audio.getCurrentTime()
+ * - Right-Center Column: 5-Chapter Animated ASCII Love Story with word-by-word caption
+ *   and a SINGLE gated "Next →" button that unlocks only after every word & scene beat finishes!
+ * - Chapter 6 Finale: Full Unobstructed Interactive 3D ASCII Flower Bouquet + "still together ♡" couple!
  */
 
 import { THEMES, CHARSETS, RESOLUTIONS } from './themes.js';
@@ -27,24 +27,23 @@ const lyrics = new RomanticLyrics(
   document.getElementById('lyricsProgress')
 );
 
-// URL gift parameters (?to=...&msg=...&theme=...)
 const params = new URLSearchParams(window.location.search);
 const initialThemeId = THEMES[params.get('theme')] ? params.get('theme') : 'blush';
 let currentTheme = THEMES[initialThemeId];
 let currentCharset = CHARSETS.classic;
 let currentRes = RESOLUTIONS.fine;
 
-// Story & Bouquet Master State
 const state = {
   started: false,
-  chapterIdx: 0, // 0..4 = Story chapters, 5 = 3D Interactive Bouquet Finale!
+  chapterIdx: 0, // 0..4 = Story chapters, 5 = 3D Bouquet Finale
   sceneTime: 0,
   chapterFade: 0,
-  autoAdvance: true, // Auto-flows with the song unless user manually steps
+  chapterUnlockSec: 5.5, // Exact duration until every caption word & scene beat has appeared
+  nextUnlocked: false,
 
   time: 0,
   assembly: 0.0,
-  assemblySpeed: 0.118, // Slow ~8.5s romantic particle bloom when Chapter 6 begins!
+  assemblySpeed: 0.118, // Slow ~8.5s romantic bloom
   introActive: true,
   disperse: 0.0,
   disperseTarget: 0.0,
@@ -65,12 +64,10 @@ const state = {
   camTargetY: -0.34,
   camTargetYDesired: -0.34,
 
-  // Butterflies
   butterflyCount: 2,
   butterflyTarget: [0.0, 1.8, 1.6],
   butterflyAttract: 0.0,
 
-  // Pointer & Click Bloom Wave
   pointerNDC: [0, 0],
   pointerActive: false,
   pulseNDC: [0, 0],
@@ -82,53 +79,74 @@ const state = {
 };
 
 // ============================================================================
-// STORY CHAPTER MANAGEMENT
+// WORD-BY-WORD STORY NARRATION + SINGLE GATED NEXT BUTTON
 // ============================================================================
 const storyTagEl = document.getElementById('storyTag');
 const storyTextEl = document.getElementById('storyText');
-const chapterDotsEl = document.getElementById('chapterDots');
+const btnNext = document.getElementById('btnNextChapter');
+const nextFill = document.getElementById('nextFill');
+const nextLabel = document.getElementById('nextLabel');
 
-function buildChapterDots() {
-  chapterDotsEl.innerHTML = '';
-  STORY_CHAPTERS.forEach((ch, idx) => {
-    const btn = document.createElement('button');
-    btn.className = 'chapter-dot' + (idx === 0 ? ' active' : '');
-    btn.textContent = idx === 5 ? '🌸' : `0${idx + 1}`;
-    btn.title = ch.title;
-    btn.addEventListener('click', () => {
-      state.autoAdvance = false;
-      goToChapter(idx, true);
-    });
-    chapterDotsEl.appendChild(btn);
-  });
+function escapeText(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function goToChapter(idx, manual = false) {
+function renderStoryWords(text) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const perWordDelay = 0.18; // Smooth romantic pacing per word
+  storyTextEl.innerHTML = words
+    .map((w, i) => {
+      const delay = (0.35 + i * perWordDelay).toFixed(2);
+      return `<span class="story-word" style="animation-delay:${delay}s">${escapeText(w)}</span>`;
+    })
+    .join(' ');
+
+  // Total time until the very last word finishes animating in (0.35 + N*0.18 + 0.62s)
+  return 0.35 + Math.max(0, words.length - 1) * perWordDelay + 0.65;
+}
+
+function lockNextButton() {
+  state.nextUnlocked = false;
+  btnNext.disabled = true;
+  btnNext.setAttribute('aria-disabled', 'true');
+  btnNext.classList.remove('ready');
+  nextFill.style.width = '0%';
+  nextLabel.textContent = 'Membaca cerita...';
+}
+
+function unlockNextButton() {
+  if (state.nextUnlocked) return;
+  state.nextUnlocked = true;
+  const ch = STORY_CHAPTERS[state.chapterIdx];
+  btnNext.disabled = false;
+  btnNext.setAttribute('aria-disabled', 'false');
+  btnNext.classList.add('ready');
+  nextFill.style.width = '100%';
+  nextLabel.textContent = (ch && ch.nextLabel) || 'Next →';
+}
+
+function goToChapter(idx) {
   const clamped = Math.max(0, Math.min(STORY_CHAPTERS.length - 1, idx));
-  const prevIdx = state.chapterIdx;
   state.chapterIdx = clamped;
   state.sceneTime = 0;
   state.chapterFade = 0;
 
   const ch = STORY_CHAPTERS[clamped];
-  storyTagEl.textContent = ch.tag;
-  storyTextEl.textContent = ch.caption;
-
-  document.querySelectorAll('.chapter-dot').forEach((el, i) => {
-    el.classList.toggle('active', i === clamped);
-  });
 
   if (clamped === 5) {
-    // FINALE: Reveal the Full Interactive 3D ASCII Flower Bouquet with slow romantic bloom!
+    // FINALE: Reveal the Full Interactive 3D ASCII Flower Bouquet!
     document.body.classList.remove('mode-intro', 'mode-story');
     document.body.classList.add('mode-bouquet');
-
-    if (prevIdx !== 5 || manual) {
-      startBouquetSlowReveal();
-    }
+    startBouquetSlowReveal();
   } else {
     document.body.classList.remove('mode-intro', 'mode-bouquet');
     document.body.classList.add('mode-story');
+
+    storyTagEl.textContent = ch.tag;
+    const wordsTotalSec = renderStoryWords(ch.caption);
+    // Gate unlocks ONLY after BOTH every single word has appeared AND the key scene moment completes!
+    state.chapterUnlockSec = Math.max(wordsTotalSec, ch.minReadySec || 0);
+    lockNextButton();
   }
 }
 
@@ -158,35 +176,24 @@ document.getElementById('btnStartStory').addEventListener('click', async () => {
 
   const ok = await audio.start(true);
   syncAudioUI(ok);
-
-  state.autoAdvance = true;
-  goToChapter(0, false);
+  goToChapter(0);
 });
 
-document.getElementById('btnPrevChapter').addEventListener('click', () => {
-  state.autoAdvance = false;
-  goToChapter(state.chapterIdx - 1, true);
-});
-
-document.getElementById('btnNextChapter').addEventListener('click', () => {
-  state.autoAdvance = false;
-  goToChapter(state.chapterIdx + 1, true);
-});
-
-document.getElementById('btnSkipToFlower').addEventListener('click', () => {
-  state.autoAdvance = false;
-  goToChapter(5, true);
+// Single Gated Next Button
+btnNext.addEventListener('click', () => {
+  if (!state.nextUnlocked || state.chapterIdx >= 5) return;
+  audio.playBloomChime(0.55);
+  goToChapter(state.chapterIdx + 1);
 });
 
 document.getElementById('btnReplayStory').addEventListener('click', () => {
-  state.autoAdvance = true;
   audio.resetSong();
   if (!audio.isPlaying()) {
     audio.start(true).then((ok) => syncAudioUI(ok));
   }
   lyrics.reset();
-  goToChapter(0, false);
-  showToast('↺ Memutar ulang cerita dari awal');
+  goToChapter(0);
+  showToast('↺ Memutar ulang cerita dari Bab 1');
 });
 
 // ============================================================================
@@ -276,10 +283,6 @@ function renderDedication() {
   lyrics.setCustomMessage(giftMsg);
 }
 
-function escapeText(str) {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
 let toastTimer = null;
 function showToast(text) {
   const el = document.getElementById('toast');
@@ -312,7 +315,8 @@ function syncLayoutCameraOffset(resetDist = false) {
 
   const macroT = Math.max(0, Math.min(1, (8.6 - state.camDistTarget) / 5.0));
 
-  let baseX = w >= 860 ? -1.05 : -0.35;
+  // Align bouquet precisely on the 63% right-center axis on desktop!
+  let baseX = w >= 860 ? -1.30 : -0.25;
   let baseY = w >= 860 ? -0.34 : -0.22;
 
   if (codeOpen) baseY -= 0.72;
@@ -593,7 +597,7 @@ document.getElementById('btnCopyShare').addEventListener('click', async () => {
   }
 });
 
-// Keyboard shortcuts
+// Keyboard shortcuts (respects gated Next button!)
 window.addEventListener('keydown', (e) => {
   if (giftModal.classList.contains('open')) {
     if (e.key === 'Escape') closeGiftModal();
@@ -610,12 +614,8 @@ window.addEventListener('keydown', (e) => {
   else if (k === ' ' && state.chapterIdx === 5) {
     e.preventDefault();
     toggleDisperse();
-  } else if (k === 'arrowright' && state.started && state.chapterIdx < 5) {
-    state.autoAdvance = false;
-    goToChapter(state.chapterIdx + 1, true);
-  } else if (k === 'arrowleft' && state.started && state.chapterIdx > 0) {
-    state.autoAdvance = false;
-    goToChapter(state.chapterIdx - 1, true);
+  } else if ((k === 'arrowright' || k === 'enter') && state.started && state.chapterIdx < 5 && state.nextUnlocked) {
+    btnNext.click();
   } else if (k === 'b' && state.chapterIdx === 5) summonButterfly();
   else if (k === 'c') document.getElementById('btnCodeToggle').click();
   else if (k === 'm') btnAudio.click();
@@ -631,7 +631,6 @@ window.addEventListener('resize', handleResize);
 // ============================================================================
 // INITIALIZE & START 60FPS MASTER RENDER LOOP
 // ============================================================================
-buildChapterDots();
 buildThemeSwatches();
 renderDedication();
 applyTheme(currentTheme.id, true);
@@ -655,19 +654,19 @@ function tick(now) {
     const songT = audio.getCurrentTime();
     const playing = audio.isPlaying();
 
-    // Update left-side word-by-word lyrics synced to the REAL MP3!
+    // Update left-side word-by-word lyrics synced to REAL MP3!
     lyrics.update(dt, songT, playing);
 
-    // Auto-advance chapters smoothly in sync with the song!
-    if (state.autoAdvance && state.chapterIdx < 5) {
-      const ch = STORY_CHAPTERS[state.chapterIdx];
-      const elapsedForSync = playing ? songT : ch.startTime + state.sceneTime;
-      if (elapsedForSync >= ch.endTime) {
-        goToChapter(state.chapterIdx + 1, false);
+    // Update single gated Next button progress during Chapters 1–5
+    if (state.chapterIdx < 5 && !state.nextUnlocked) {
+      const pct = Math.min(100, (state.sceneTime / Math.max(0.1, state.chapterUnlockSec)) * 100);
+      nextFill.style.width = `${pct.toFixed(1)}%`;
+      if (state.sceneTime >= state.chapterUnlockSec) {
+        unlockNextButton();
       }
     }
 
-    // Render 2D Interactive ASCII Story Stage (Chapters 1–5 + subtle holding-hands silhouette in Chapter 6)
+    // Render 2D Interactive ASCII Story Stage
     storyRenderer.render(state.chapterIdx, state.sceneTime, state.time, state.chapterFade);
 
     // Render 3D WebGL ASCII Flower Bouquet when Chapter 6 Finale is active!
@@ -703,8 +702,7 @@ function tick(now) {
       codeStream.update(dt);
     }
   } else {
-    // Gentle falling snow behind the opening click screen!
-    storyRenderer.render(0, 0, state.time, 0.25);
+    storyRenderer.render(0, 0, state.time, 0.22);
   }
 
   fpsFrames++;

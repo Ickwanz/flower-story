@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Merry Christmas, I Miss You — Our Interactive Story & 3D Bouquet</title>
+  <title>Merry Christmas, I Miss You — Our Interactive Story &amp; 3D Bouquet</title>
   <meta name="description" content="Cerita cinta interaktif bergaya ASCII Art diiringi lagu Merry Christmas, I Miss You — dari pertemuan di keramaian hingga buket bunga 3D interaktif." />
   <meta name="theme-color" content="#000000" />
   <meta property="og:title" content="Merry Christmas, I Miss You — Our Story & 3D Flower Bouquet" />
@@ -18,12 +18,10 @@
   <!-- Fullscreen 3D WebGL ASCII Flower Bouquet (Reveals in Finale Chapter 6!) -->
   <canvas id="stage" aria-label="Interactive 3D ASCII Flower Bouquet"></canvas>
 
-  <!-- Fullscreen 2D Interactive ASCII Story Stage (Chapters 1–5 + Finale Holding-Hands Silhouette) -->
+  <!-- Fullscreen 2D Interactive ASCII Story Stage -->
   <canvas id="storyCanvas" aria-hidden="true"></canvas>
 
-  <!-- ========================================================================
-       CLICK-TO-BEGIN ROMANTIC OPENING SCREEN (Unlocks real MP3 + starts Story!)
-       ======================================================================== -->
+  <!-- CLICK-TO-BEGIN ROMANTIC OPENING SCREEN -->
   <div class="start-overlay" id="startOverlay">
     <div class="start-card">
       <div class="start-eyebrow">✦ A LITTLE STORY ABOUT US ✦</div>
@@ -32,10 +30,9 @@
         Dari satu tatapan di tengah keramaian, hari-hari yang selalu sama, satu pesan lewat chat, sampai tangan yang masih saling menggenggam hari ini.
       </p>
       <button class="start-btn" id="btnStartStory">
-        <span class="pulse-ring"></span>
         <span>✨ Buka Cerita Kita</span>
       </button>
-      <div class="start-note">♪ Klik untuk memutar lagu asli &amp; memulai alur cerita</div>
+      <div class="start-note">♪ Klik untuk memutar lagu &amp; memulai cerita kita</div>
     </div>
   </div>
 
@@ -73,7 +70,7 @@
     <span>UI</span>
   </button>
 
-  <!-- LEFT-SIDE SYNCED SONG LYRICS ("Merry Christmas, I Miss You") -->
+  <!-- LEFT COLUMN: SYNCED WORD-BY-WORD SONG LYRICS -->
   <aside class="lyrics-stage" aria-live="polite">
     <div class="lyrics-tag">Merry Christmas, I Miss You</div>
     <div class="lyrics-to" id="dedicationTo"></div>
@@ -87,14 +84,21 @@
     </div>
   </aside>
 
-  <!-- RIGHT-CENTER STORY NARRATION CAPTION (Visible cleanly below Chapters 1–5; hides in Finale!) -->
-  <section class="story-caption" id="storyCaption" aria-live="polite">
-    <div class="story-chapter-tag" id="storyTag">BAB 01 • DI TENGAH KERAMAIAN</div>
-    <div class="story-caption-text" id="storyText"></div>
+  <!-- RIGHT-CENTER COLUMN: WORD-BY-WORD STORY NARRATION + SINGLE GATED NEXT BUTTON -->
+  <section class="story-footer" id="storyFooter" aria-live="polite">
+    <div class="story-caption">
+      <div class="story-chapter-tag" id="storyTag">BAB 01 / 05 • DI TENGAH KERAMAIAN</div>
+      <div class="story-caption-text" id="storyText"></div>
+    </div>
+
+    <button class="next-btn" id="btnNextChapter" disabled aria-disabled="true">
+      <span class="next-fill" id="nextFill"></span>
+      <span class="next-label" id="nextLabel">Membaca cerita...</span>
+    </button>
   </section>
 
-  <!-- ULTRA-SLIM BOTTOM EDGE CONTROLS (NEVER COVERS STORY OR BOUQUET!) -->
-  <section class="bottom-edge">
+  <!-- FINALE BOUQUET BOTTOM EDGE CONTROLS (Aligned neatly on the right-center bouquet axis!) -->
+  <section class="bottom-edge" id="bouquetBottomEdge">
     <!-- Optional Collapsible Code Stream (Closed by default) -->
     <div class="code-terminal collapsed" id="codeTerminal">
       <div class="code-header">
@@ -133,16 +137,7 @@
       </label>
     </div>
 
-    <!-- Story Navigation Pill (Shown during Chapters 1–5) -->
-    <div class="mini-pill story-nav-pill" id="storyNavPill" role="navigation" aria-label="Navigasi Alur Cerita">
-      <button class="dock-btn" id="btnPrevChapter" title="Bab Sebelumnya">←</button>
-      <div class="chapter-dots" id="chapterDots"></div>
-      <button class="dock-btn active" id="btnNextChapter" title="Lanjut ke Bab Berikutnya">Lanjut →</button>
-      <div class="pill-sep"></div>
-      <button class="dock-btn" id="btnSkipToFlower" title="Langsung Lihat Buket Bunga 3D">🌸 Bunga</button>
-    </div>
-
-    <!-- Bouquet Control Pill (Shown in Finale Chapter 6) -->
+    <!-- Ultra-Slim Bouquet Control Pill (Only shown in Finale Chapter 6) -->
     <div class="mini-pill bouquet-pill" id="bouquetPill" role="toolbar" aria-label="Kontrol Cepat Buket">
       <button class="dock-btn" id="btnReplayStory" title="Putar Ulang Cerita dari Bab 1">↺ Cerita</button>
       <div class="pill-sep"></div>
@@ -166,7 +161,7 @@
         <input id="inputTo" type="text" maxlength="48" placeholder="Misal: Untuk Kamu..." />
       </div>
       <div class="field">
-        <label for="inputMsg">Catatan Tambahan (muncul di bagian akhir)</label>
+        <label for="inputMsg">Catatan Tambahan</label>
         <textarea id="inputMsg" maxlength="160" placeholder="Misal: Terima kasih sudah mau jalanin proses ini bareng aku 🤍"></textarea>
       </div>
       <div class="modal-actions">
