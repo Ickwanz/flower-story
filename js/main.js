@@ -411,12 +411,15 @@ function getBaseCameraDist() {
   const h = window.innerHeight;
   const aspect = w / Math.max(1, h);
   if (w >= 960) return 11.5;
-  if (aspect < 0.85) return 14.4;
+  if (aspect < 0.72) return 16.4; // Tall portrait smartphones (e.g. 390x844)
+  if (aspect < 0.90) return 14.6;
   return 12.6;
 }
 
 function syncLayoutCameraOffset(resetDist = false) {
   const w = window.innerWidth;
+  const h = window.innerHeight;
+  const aspect = w / Math.max(1, h);
   const codeOpen = !document.getElementById('codeTerminal').classList.contains('collapsed');
   const drawerOpen = document.getElementById('drawerPanel').classList.contains('open');
 
@@ -426,10 +429,9 @@ function syncLayoutCameraOffset(resetDist = false) {
 
   const macroT = Math.max(0, Math.min(1, (8.6 - state.camDistTarget) / 5.0));
 
-  // Symmetrical 3-column Finale composition:
-  // Left = Song Lyrics | Center (X=0) = FULL 3D Red Bouquet | Right = Small Deep Romantic Note!
+  // Symmetrical 3-column Finale on desktop; lifted cleanly above bottom couple + note on portrait phones!
   let baseX = 0.0;
-  let baseY = w >= 860 ? -0.36 : -0.32;
+  let baseY = w >= 860 ? -0.36 : aspect < 0.72 ? -0.78 : -0.46;
 
   if (codeOpen) baseY -= 0.72;
   else if (drawerOpen) baseY -= 0.34;
